@@ -15,3 +15,5 @@ build/
 .gradle/
 local.properties
 ._*
+apk/
+.kotlin/

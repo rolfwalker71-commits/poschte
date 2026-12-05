@@ -10,6 +10,13 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 - `src/api.ts` Routen und Zugriffsregeln, `src/db.ts` Migrationen (nur anhängen), `src/realtime.ts` Verteilung.
 - Jeder Zugriff geht über `requireMember`/`requireList`/`requireItem`; Fremdes ergibt 404. Neue Routen mit Test dafür.
 
+## Android (in android/, Vorbild: Circle)
+`./gradlew testDebugUnitTest assembleDebug` (Java 21), `sh scripts/build-apk.sh`, `sh scripts/release.sh`.
+- `core/` Daten und Logik (`Store`: letzter Serverstand plus Warteschlange, `Catalog` Artikel), `ui/` Oberflächen, `update/` GitHub-Updater.
+- Code-Kommentare und Commits für Android auf Englisch, Oberfläche Deutsch.
+- Test: Debug-Build erlaubt http nur zu `10.0.2.2` (lokaler Server mit `PUBLIC_URL=http://10.0.2.2:5299`). Keine Testkonten auf dem Produktivserver.
+- Vor einem Release den verkleinerten Release-Build im Emulator prüfen. Vorhandene AVDs nur mit `-read-only` starten.
+
 ## Grenzen
 - Repo ist **öffentlich**: keine Schlüssel, Keystores, Firebase-Dateien.
 - Push auf `main` baut das Image (ghcr.io/rolfwalker71-commits/poschte): nur nach Rückfrage pushen.

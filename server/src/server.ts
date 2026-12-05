@@ -12,8 +12,13 @@ const JOIN_PAGE = `<!doctype html><html lang="de-CH"><meta charset="utf-8">
 <title>Poschte! Einladung</title>
 <style>body{font:17px/1.5 system-ui;background:#E6F5E9;color:#2E1A47;max-width:28rem;margin:3rem auto;padding:0 1rem}</style>
 <h1>Du bist eingeladen</h1>
-<p>Installiere die App «Poschte!» und füge diesen Link beim Start unter «Einladungslink einfügen» ein.
-Er gilt einmal und läuft nach 24 Stunden ab.</p></html>`;
+<p>Installiere zuerst die App «Poschte!» und öffne dann die Einladung:</p>
+<p><a id="open" hidden style="display:inline-block;background:#2E1A47;color:#fff;padding:.8rem 1.4rem;border-radius:2rem;text-decoration:none">In der App öffnen</a></p>
+<p><a href="https://github.com/rolfwalker71-commits/poschte/releases/latest">App für Android herunterladen</a></p>
+<p>Klappt der Knopf nicht, füge diesen Link beim Start der App unter «Einladungslink einfügen» ein.
+Er gilt einmal und läuft nach 24 Stunden ab.</p>
+<script>if(location.hash.length>1){const a=document.getElementById('open');
+a.href='poschte://join?server='+location.origin+location.hash;a.hidden=false}</script></html>`;
 
 async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];

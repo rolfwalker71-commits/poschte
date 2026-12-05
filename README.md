@@ -1,6 +1,6 @@
 # Poschte!
 
-Gemeinsame Einkaufsliste ohne Werbung. Stand: Server fertig, Android- und iOS-App folgen.
+Gemeinsame Einkaufsliste ohne Werbung. Stand: Server in Betrieb, Android-App in Version 0.1 (noch ohne Release), iPhone folgt.
 
 ## Server installieren (Proxmox, Docker)
 
@@ -46,3 +46,17 @@ cd server && npm test && npm run typecheck
 ```
 
 Schnittstelle: [server/API.md](server/API.md)
+
+## Android-App
+
+Quellcode in `android/` (Kotlin, Jetpack Compose). Installation und Updates laufen über die GitHub-Releases.
+
+```bash
+cd android && ./gradlew testDebugUnitTest assembleDebug
+```
+
+Release (braucht den Signierschlüssel in `android/keystore.properties`, nicht im Repo):
+
+```bash
+sh android/scripts/release.sh
+```

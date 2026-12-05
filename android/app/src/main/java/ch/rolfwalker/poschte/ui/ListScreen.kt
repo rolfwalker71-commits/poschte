@@ -50,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -266,12 +267,12 @@ private fun Progress(open: Int, bought: Int) {
                 if (bought > 0) Text("$bought von ${open + bought} im Wägeli", fontSize = 13.sp)
             }
             BoxWithConstraints(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
-                val track = Modifier.height(10.dp).clip(CircleShape)
+                val track = Modifier.height(5.dp).clip(CircleShape)
                 Box(track.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest))
                 Box(track.width(maxWidth * share).background(MaterialTheme.colorScheme.secondary))
                 Image(
-                    painterResource(R.drawable.logo), null,
-                    Modifier.offset(x = (maxWidth - 30.dp) * share).size(30.dp).clip(RoundedCornerShape(9.dp)),
+                    painterResource(R.drawable.wagen), null,
+                    Modifier.offset(x = (maxWidth - 32.dp) * share).size(32.dp),
                 )
             }
         }
@@ -369,11 +370,18 @@ private fun EditSheet(item: Item, onClose: () -> Unit, onSave: (Item) -> Unit, o
     var urgent by remember(item.id) { mutableStateOf(item.urgent) }
     var offer by remember(item.id) { mutableStateOf(item.offer) }
     var optional by remember(item.id) { mutableStateOf(item.optional) }
-    ModalBottomSheet(onDismissRequest = onClose) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Open at full height right away: a half expanded sheet has to be dragged up to reach "Speichern".
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onClose, sheetState = sheet,
+        dragHandle = {
+            Box(Modifier.padding(vertical = 10.dp).size(32.dp, 4.dp).background(MaterialTheme.colorScheme.outlineVariant, CircleShape))
+        },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ItemImage(item.name, item.catalogKey, 52.dp)
-                Text(item.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                ItemImage(item.name, item.catalogKey, 40.dp)
+                Text(item.name, style = MaterialTheme.typography.titleLarge)
             }
             OutlinedTextField(quantity, { quantity = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Menge") }, singleLine = true)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -381,17 +389,19 @@ private fun EditSheet(item: Item, onClose: () -> Unit, onSave: (Item) -> Unit, o
                     FilterChip(selected = quantity == it, onClick = { quantity = it }, label = { Text(it) })
                 }
             }
-            OutlinedTextField(note, { note = it.take(300) }, Modifier.fillMaxWidth(), label = { Text("Beschreibung") })
+            OutlinedTextField(note, { note = it.take(300) }, Modifier.fillMaxWidth(), label = { Text("Beschreibung") }, maxLines = 3)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = urgent, onClick = { urgent = !urgent }, label = { Text("Dringend") })
                 FilterChip(selected = offer, onClick = { offer = !offer }, label = { Text("Aktion") })
                 FilterChip(selected = optional, onClick = { optional = !optional }, label = { Text("Wenn’s passt") })
             }
-            Button(
-                onClick = { onSave(item.copy(quantity = quantity.trim(), note = note.trim(), urgent = urgent, offer = offer, optional = optional)) },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Speichern") }
-            TextButton(onClick = onDelete) { Text("Von der Liste entfernen", color = MaterialTheme.colorScheme.error) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onDelete) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
+                Button(
+                    onClick = { onSave(item.copy(quantity = quantity.trim(), note = note.trim(), urgent = urgent, offer = offer, optional = optional)) },
+                    modifier = Modifier.weight(1f),
+                ) { Text("Speichern") }
+            }
         }
     }
 }

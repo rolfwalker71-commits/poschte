@@ -89,7 +89,7 @@ fun Header(
                         withStyle(SpanStyle(color = Brand.carrot)) { append("!") }
                     },
                     Modifier.padding(start = 10.dp), color = Color.White, fontSize = 26.sp,
-                    fontFamily = rounded, fontWeight = FontWeight.Bold,
+                    fontFamily = rounded,
                 )
                 Spacer(Modifier.weight(1f))
                 trailing()

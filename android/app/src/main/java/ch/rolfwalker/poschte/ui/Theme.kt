@@ -5,11 +5,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.unit.sp
 import ch.rolfwalker.poschte.R
 import androidx.compose.material3.darkColorScheme
@@ -19,21 +18,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /** The rounded face for the name, headings and buttons; running text stays in the system font. */
-@OptIn(ExperimentalTextApi::class)
-val rounded = FontFamily(
-    listOf(FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
-        Font(R.font.fredoka, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
-    },
-)
+val rounded = FontFamily(Font(R.font.varela_round))
+
+/** Varela Round has one weight only; without this Android would smear it into a fake bold. */
+private fun TextStyle.inRounded() = copy(fontFamily = rounded, fontSynthesis = FontSynthesis.None)
 
 private val typography = Typography().run {
     copy(
-        headlineLarge = headlineLarge.copy(fontFamily = rounded),
-        headlineMedium = headlineMedium.copy(fontFamily = rounded),
-        headlineSmall = headlineSmall.copy(fontFamily = rounded),
-        titleLarge = titleLarge.copy(fontFamily = rounded),
-        titleMedium = titleMedium.copy(fontFamily = rounded),
-        labelLarge = labelLarge.copy(fontFamily = rounded, fontSize = 15.sp),
+        headlineLarge = headlineLarge.inRounded(),
+        headlineMedium = headlineMedium.inRounded(),
+        headlineSmall = headlineSmall.inRounded(),
+        titleLarge = titleLarge.inRounded(),
+        titleMedium = titleMedium.inRounded(),
+        labelLarge = labelLarge.inRounded().copy(fontSize = 15.sp),
     )
 }
 

@@ -1,5 +1,6 @@
 package ch.rolfwalker.poschte.core
 
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable data class Person(val id: String, val name: String, val avatar: String = "", val joinedAt: String = "") {
@@ -28,9 +29,14 @@ import kotlinx.serialization.Serializable
     val addedAt: String = "",
     val boughtBy: String? = null,
     val boughtAt: String? = null,
+    val missingBy: String? = null,
+    val missingAt: String? = null,
 )
 
 @Serializable data class Shopping(val userId: String, val listId: String, val since: String)
+
+/** Someone said when they will go shopping. */
+@Serializable data class Plan(val userId: String, val listId: String, val at: String)
 
 @Serializable data class Snapshot(
     val me: Person? = null,
@@ -38,7 +44,12 @@ import kotlinx.serialization.Serializable
     val lists: List<ShopList> = emptyList(),
     val items: List<Item> = emptyList(),
     val shopping: List<Shopping> = emptyList(),
+    val plans: List<Plan> = emptyList(),
 ) {
+    /** Announcements for a list that still count: until an hour after the time named. */
+    fun plans(listId: String, now: Instant = Instant.now()) =
+        plans.filter { it.listId == listId && Format.recent(it.at, 1, now) }.sortedBy { it.at }
+
     fun name(userId: String?): String =
         groups.asSequence().flatMap { it.members }.firstOrNull { it.id == userId }?.name
             ?: me?.takeIf { it.id == userId }?.name ?: "Jemand"
@@ -58,6 +69,7 @@ import kotlinx.serialization.Serializable
         lists = lists.filterNot { it.id == id },
         items = items.filterNot { it.listId == id },
         shopping = shopping.filterNot { it.listId == id },
+        plans = plans.filterNot { it.listId == id },
     )
     fun withoutGroup(id: String): Snapshot =
         lists.filter { it.groupId == id }.fold(copy(groups = groups.filterNot { it.id == id })) { s, l -> s.withoutList(l.id) }
@@ -72,8 +84,10 @@ import kotlinx.serialization.Serializable
         override fun applyTo(s: Snapshot): Snapshot {
             if (s.lists.none { it.id == item.listId }) return s
             val old = s.items.firstOrNull { it.id == item.id }
-            // Whether it is bought is not part of Put.
-            return s.withItem(item.copy(boughtBy = old?.boughtBy, boughtAt = old?.boughtAt))
+            // Whether it is bought or was not found is not part of Put.
+            return s.withItem(
+                item.copy(boughtBy = old?.boughtBy, boughtAt = old?.boughtAt, missingBy = old?.missingBy, missingAt = old?.missingAt),
+            )
         }
     }
 
@@ -81,7 +95,16 @@ import kotlinx.serialization.Serializable
         override fun applyTo(s: Snapshot): Snapshot {
             val item = s.items.firstOrNull { it.id == itemId } ?: return s
             if (bought == (item.boughtAt != null)) return s
-            return s.withItem(item.copy(boughtBy = by.takeIf { bought }, boughtAt = at.takeIf { bought }))
+            return s.withItem(item.copy(boughtBy = by.takeIf { bought }, boughtAt = at.takeIf { bought }, missingBy = null, missingAt = null))
+        }
+    }
+
+    /** "Not found in the shop": the item stays on the list. */
+    @Serializable data class Missing(val itemId: String, val missing: Boolean, val by: String, val at: String) : Op {
+        override fun applyTo(s: Snapshot): Snapshot {
+            val item = s.items.firstOrNull { it.id == itemId } ?: return s
+            if (item.boughtAt != null || missing == (item.missingAt != null)) return s
+            return s.withItem(item.copy(missingBy = by.takeIf { missing }, missingAt = at.takeIf { missing }))
         }
     }
 

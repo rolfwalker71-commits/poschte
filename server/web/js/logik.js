@@ -30,7 +30,7 @@ export const exact = (name) => entries.find((e) => fold(e.name) === fold(name));
 
 // ---------- Stand ----------
 
-export const emptySnapshot = () => ({ me: null, groups: [], lists: [], items: [], shopping: [] });
+export const emptySnapshot = () => ({ me: null, groups: [], lists: [], items: [], shopping: [], plans: [] });
 
 const upsert = (all, one) =>
   all.some((x) => x.id === one.id) ? all.map((x) => (x.id === one.id ? one : x)) : [...all, one];
@@ -43,6 +43,7 @@ export const withoutList = (s, id) => ({
   lists: s.lists.filter((l) => l.id !== id),
   items: s.items.filter((i) => i.listId !== id),
   shopping: s.shopping.filter((x) => x.listId !== id),
+  plans: (s.plans ?? []).filter((x) => x.listId !== id),
 });
 export const withoutGroup = (s, id) => s.lists.filter((l) => l.groupId === id)
   .reduce((next, l) => withoutList(next, l.id), { ...s, groups: s.groups.filter((g) => g.id !== id) });
@@ -53,12 +54,21 @@ export function applyOp(s, op) {
   if (op.type === 'put') {
     if (!s.lists.some((l) => l.id === op.item.listId)) return s;
     const old = s.items.find((i) => i.id === op.item.id);
-    // Ob etwas gekauft ist, gehört nicht zum Anlegen oder Ändern.
-    return withItem(s, { ...op.item, boughtBy: old?.boughtBy ?? null, boughtAt: old?.boughtAt ?? null });
+    // Ob etwas gekauft ist oder nicht gefunden wurde, gehört nicht zum Anlegen oder Ändern.
+    return withItem(s, {
+      ...op.item, boughtBy: old?.boughtBy ?? null, boughtAt: old?.boughtAt ?? null,
+      missingBy: old?.missingBy ?? null, missingAt: old?.missingAt ?? null,
+    });
   }
   const item = s.items.find((i) => i.id === op.itemId);
+  if (op.type === 'missing') {
+    if (!item || item.boughtAt || op.missing === !!item.missingAt) return s;
+    return withItem(s, { ...item, missingBy: op.missing ? op.by : null, missingAt: op.missing ? op.at : null });
+  }
   if (!item || op.bought === !!item.boughtAt) return s;
-  return withItem(s, { ...item, boughtBy: op.bought ? op.by : null, boughtAt: op.bought ? op.at : null });
+  return withItem(s, {
+    ...item, boughtBy: op.bought ? op.by : null, boughtAt: op.bought ? op.at : null, missingBy: null, missingAt: null,
+  });
 }
 
 export const view = (cache) => cache.pending.reduce(applyOp, cache.server);
@@ -120,6 +130,45 @@ export function moment(iso, now = new Date()) {
 export function recent(iso, hours, now = new Date()) {
   const d = parse(iso);
   return !!d && d.getTime() > now.getTime() - hours * 3_600_000;
+}
+
+// ---------- Ankündigungen und Verlauf ----------
+
+/** Eine Ankündigung zählt bis eine Stunde nach der genannten Zeit. */
+export const plans = (s, listId, now = new Date()) => (s.plans ?? [])
+  .filter((p) => p.listId === listId && recent(p.at, 1, now)).sort((a, b) => a.at.localeCompare(b.at));
+
+/** «17:30» heute, «morgen 08:00» am Tag darauf, sonst mit Datum. */
+export function planned(iso, now = new Date()) {
+  const d = parse(iso);
+  if (!d) return '';
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (day(d) === day(now)) return clock(d);
+  return day(d) === day(tomorrow) ? `morgen ${clock(d)}` : `${day(d)} ${clock(d)}`;
+}
+export const planWords = (iso, now = new Date()) => planned(iso, now).replace(/^(morgen )?/, '$1um ');
+
+/** Wann die Uhr das nächste Mal «HH:MM» zeigt: heute, oder morgen, wenn es vorbei ist. */
+export function nextTime(text, now = new Date()) {
+  const [hours, minutes] = text.split(':').map(Number);
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);
+  // Eine Minute Spielraum: die jetzige Zeit wählen heisst «jetzt».
+  if (at.getTime() < now.getTime() - 60_000) at.setDate(at.getDate() + 1);
+  return at;
+}
+
+export const time = (iso) => { const d = parse(iso); return d ? clock(d) : ''; };
+
+/** Gekauftes nach Tagen, das Neuste zuerst; «ruebli» findet «Rüebli». */
+export function historyDays(items, query) {
+  const wanted = loose(query);
+  const days = new Map();
+  for (const item of items.filter((i) => i.boughtAt && loose(i.name).includes(wanted))
+    .sort((a, b) => b.boughtAt.localeCompare(a.boughtAt))) {
+    const key = date(item.boughtAt);
+    days.set(key, [...(days.get(key) ?? []), item]);
+  }
+  return [...days];
 }
 
 // ---------- Einladung ----------

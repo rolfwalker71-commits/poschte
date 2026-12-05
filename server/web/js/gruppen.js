@@ -134,7 +134,7 @@ export function settingsView(root, go) {
         type: 'button',
         onclick: () => askName('Dein Name', name, 'Speichern', (value) => store.request('PATCH', '/api/me', { name: value })),
       }, 'Ändern')),
-      toggle('Kacheln statt Liste', 'tiles'),
+      toggle('Kacheln statt Einkaufszettel', 'kacheln'),
       // Das iPhone lässt Web-Apps nicht vibrieren; dann fehlt der Schalter.
       'vibrate' in navigator && toggle('Vibration beim Abhaken', 'vibration'),
       notifications(render),

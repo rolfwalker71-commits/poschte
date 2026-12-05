@@ -59,6 +59,7 @@ object Notices {
             "urgent" -> choice.urgent
             "added" -> choice.added
             "done" -> choice.done
+            "missing" -> choice.missing
             else -> false
         }
         // The server may not have heard of a change yet.

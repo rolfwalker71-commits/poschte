@@ -52,7 +52,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val message by store.message.collectAsState()
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var vibration by remember { mutableStateOf(prefs.getBoolean("vibration", true)) }
-    var tiles by remember { mutableStateOf(prefs.getBoolean("tiles", true)) }
+    var tiles by remember { mutableStateOf(prefs.getBoolean("kacheln", false)) }
     var invite by remember { mutableStateOf<Invite?>(null) }
     var rename by remember { mutableStateOf(false) }
     var pickAvatar by remember { mutableStateOf(false) }
@@ -79,9 +79,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Text("Dein Name", Modifier.weight(1f))
                 TextButton(onClick = { rename = true }) { Text("Ändern") }
             }
-            Toggle("Kacheln statt Liste", tiles) {
+            Toggle("Kacheln statt Einkaufszettel", tiles) {
                 tiles = it
-                prefs.edit().putBoolean("tiles", it).apply()
+                prefs.edit().putBoolean("kacheln", it).apply()
             }
             Toggle("Vibration beim Abhaken", vibration) {
                 vibration = it

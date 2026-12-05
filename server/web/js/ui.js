@@ -28,6 +28,7 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14',
   basket: 'M3 10h18l-2 9H5zM8 10l4-6 4 6',
   gear: 'M19.2 10.2L21.9 10.4L21.9 13.6L19.2 13.8L18.3 15.8L20.1 17.9L17.9 20.1L15.8 18.3L13.8 19.2L13.6 21.9L10.4 21.9L10.2 19.2L8.2 18.3L6.1 20.1L3.9 17.9L5.7 15.8L4.8 13.8L2.1 13.6L2.1 10.4L4.8 10.2L5.7 8.2L3.9 6.1L6.1 3.9L8.2 5.7L10.2 4.8L10.4 2.1L13.6 2.1L13.8 4.8L15.8 5.7L17.9 3.9L20.1 6.1L18.3 8.2zM12 8.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z',
+  history: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4M12 8v4.500l3 2',
   share: 'M12 15V3M8 6.500L12 2.500l4 4M7 10H5v11h14V10h-2',
 };
 export const icon = (name, size = 24) => svg('svg', {
@@ -96,11 +97,12 @@ export function press(element, onTap, onLong) {
   return element;
 }
 
-export function tile({ name, category, image, info = '', urgent = false, chosen = false, disabled = false, label, onTap, onLong }) {
-  const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}`, {
-    type: 'button', disabled, 'aria-label': [label, name, info, urgent ? 'dringend' : ''].filter(Boolean).join(', '),
+export function tile({ name, category, image, info = '', urgent = false, missing = false, chosen = false, disabled = false, label, onTap, onLong }) {
+  const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}${missing ? '.fehlt' : ''}`, {
+    type: 'button', disabled, 'aria-label': [label, name, missing ? 'nicht gefunden' : '', info, urgent ? 'dringend' : ''].filter(Boolean).join(', '),
     'aria-pressed': chosen ? 'true' : undefined,
-  }, itemImage(name, image, 58), h('span.name', {}, name), info && h('small', {}, info),
+  }, itemImage(name, image, 58), h('span.name', {}, name), missing && h('small.weg', {}, 'nicht gefunden'),
+  info && h('small', {}, info),
   urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'));
   if (onTap) press(element, onTap, onLong);
   return aisleStyle(element, category);

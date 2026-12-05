@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 21:18
+Stand: 05.12.2026 21:44
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -71,17 +71,28 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   - Die Illustrationen (`art_*.jpg`) enthalten noch Orange; neu zeichnen kostet Higgsfield-Credits (vorher fragen).
   - iPhone: Das Symbol auf dem Home-Bildschirm bleibt alt, bis man die Web-App neu hinzufügt (danach neue Einladung nötig).
 
+- **05.12.2026: Server 0.4.0, Android 0.3.0 (2026120506)**
+  - «Nicht gefunden» (Detailblatt, Meldung an die anderen), «Ich gehe um …» (Knopf neben den Namen), Verlauf (Uhr-Symbol oben).
+  - Offene Artikel als Einkaufszettel (`ui/Note.kt`, `.zettel` im Web); Kacheln nur noch per Einstellung `kacheln`.
+  - Artikelwahl bleibt offen: Antippen und Eingabetaste schreiben sofort; «Dazuschreiben …» auf dem Zettel.
+  - Neun Getränke im Katalog (573 Artikel).
+  - **Geprüft:** 44 Server-Tests, Typecheck, Android-Unit-Tests; im Emulator Zettel hell und dunkel, mehrere Artikel
+    nacheinander, «Nicht gefunden», Ankündigen, Verlauf, verkleinerter Release-Build (Beitritt, Zettel, Verlauf,
+    Einstellungen); im Browser Zettel, Erfassen, Verlauf, «Nicht gefunden», Ankündigen.
+  - **Nicht geprüft:** die neuen Meldungen auf echten Geräten (Server-Tests nur mit Ersatz-Push), echtes iPhone
+    (Tastatur bei «Dazuschreiben …»), Widgets nach dem Update.
+  - **Braucht auf Proxmox:** `docker compose pull && docker compose up -d`, sonst gehen die neuen Funktionen nicht.
+  - Rückfrage zum Artikel: nur erklärt, nicht gebaut.
+
 ## Offene Punkte
 - iPhone-Grenzen der Web-App: keine Widgets, keine Vibration, kein Mikrofonknopf (Diktat der Tastatur).
 - Signierschlüssel `android/poschte-release.jks` und `android/keystore.properties` liegen nur lokal. **Rolf muss beide sichern.**
 - Auf echten Handys ungeprüft: QR-Scan, Spracheingabe, Vibration, Update-Installation (0.1.0 → 0.1.1 ist der erste Test),
-  Anmeldung per https. Ebenfalls ungeprüft: Listenansicht, Umbenennen/Löschen/Entfernen.
-- Rückfrage offen: Dürfen Eingeladene selbst Gruppen anlegen und einladen (heute: ja)?
+  Anmeldung per https. Ebenfalls ungeprüft: Umbenennen/Löschen/Entfernen.
 - Rückfrage offen: Gilt Circles Regel «jeder Push bekommt ein Release» auch hier?
-- Ohne Bild bzw. nicht im Katalog: Rosé, Champagner, Aperitif/Spritz, Grappa, Kirsch, Tequila, Cognac, Tonic, Panaché.
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
 ## Nächste Schritte
 1. Restliche Meldungsarten, Web-App an echten Geräten testen (Ultra, Flip, iPhone), Update-Mechanismus dabei prüfen.
 2. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
-   eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Wear OS.
+   eigene Artikelbilder, Vorlagen, Kundenkarten, Wear OS.

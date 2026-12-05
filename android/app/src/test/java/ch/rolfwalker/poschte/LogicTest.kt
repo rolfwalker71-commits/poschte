@@ -4,7 +4,10 @@ import ch.rolfwalker.poschte.core.Aisle
 import ch.rolfwalker.poschte.core.Api
 import ch.rolfwalker.poschte.core.Cache
 import ch.rolfwalker.poschte.core.Catalog
+import ch.rolfwalker.poschte.core.Format
 import ch.rolfwalker.poschte.core.Frequent
+import ch.rolfwalker.poschte.core.History
+import ch.rolfwalker.poschte.core.Plan
 import ch.rolfwalker.poschte.core.Item
 import ch.rolfwalker.poschte.core.JoinLink
 import ch.rolfwalker.poschte.core.Op
@@ -17,6 +20,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 class LogicTest {
     private val code = "AbCdEf012345-_xyz"
@@ -94,5 +100,39 @@ class LogicTest {
     @Test fun everyCategoryHasItsColourAndPicture() {
         assertEquals(Catalog.categories.dropLast(1), Aisle.all.map { it.category })
         assertEquals(emptyList<String>(), Aisle.all.map { it.image }.filterNot { File("src/main/assets/artikel/$it.webp").exists() })
+    }
+
+    @Test fun notFoundStaysOnTheListUntilBought() {
+        val server = Snapshot(lists = listOf(ShopList("l", "Einkauf", "g")), items = listOf(Item("i", "l", "Milch")))
+        val missing = Cache(server, listOf(Op.Missing("i", true, "anna", "2026-12-05T10:00:00Z")))
+        assertEquals("anna", missing.view.open("l").single().missingBy)
+        // Editing keeps the mark, buying removes it.
+        val edited = missing.copy(pending = missing.pending + Op.Put(Item("i", "l", "Milch", quantity = "2 l")))
+        assertEquals("anna", edited.view.items.single().missingBy)
+        val bought = edited.copy(pending = edited.pending + Op.Bought("i", true, "ben", "2026-12-05T10:05:00Z"))
+        assertNull(bought.view.items.single().missingAt)
+        assertEquals(bought, Api.json.decodeFromString<Cache>(Api.json.encodeToString(bought)))
+    }
+
+    @Test fun announcementsEndAnHourAfterTheirTime() {
+        val data = Snapshot(plans = listOf(Plan("anna", "l", "2026-12-05T16:30:00Z")))
+        assertEquals(1, data.plans("l", Instant.parse("2026-12-05T17:29:00Z")).size)
+        assertEquals(0, data.plans("l", Instant.parse("2026-12-05T17:31:00Z")).size)
+    }
+
+    @Test fun aPassedTimeMeansTomorrow() {
+        val now = ZonedDateTime.of(2026, 12, 5, 18, 0, 0, 0, ZoneId.systemDefault()).toInstant()
+        assertEquals("19:15", Format.planned(Format.next(19, 15, now).toString(), now))
+        assertEquals("morgen 08:00", Format.planned(Format.next(8, 0, now).toString(), now))
+    }
+
+    @Test fun historyGroupsByDayAndFindsUmlauts() {
+        val items = listOf(
+            Item("1", "l", "Rüebli", boughtAt = "2026-12-01T12:00:00Z"),
+            Item("2", "l", "Milch", boughtAt = "2026-12-03T12:00:00Z"),
+            Item("3", "l", "Brot"),
+        )
+        assertEquals(listOf("03.12.2026", "01.12.2026"), History.days(items, "").map { it.first })
+        assertEquals("Rüebli", History.days(items, "ruebli").single().second.single().name)
     }
 }

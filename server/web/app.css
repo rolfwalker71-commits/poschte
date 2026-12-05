@@ -42,7 +42,8 @@ a { color: inherit; }
 .titelzeile h1 { flex: 1; font-size: 36px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .imladen { flex: none; border-radius: 20px; padding: 8px 12px; border: 1.5px solid var(--petrol) !important; background: var(--karte) !important; font-size: 13px; font-weight: 700; color: var(--petrol); }
 .imladen.an { background: var(--petrol) !important; color: var(--auf-petrol); }
-.pillen { display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; width: 100%; }
+.leiste { display: flex; align-items: center; gap: 6px; padding-top: 8px; }
+.pillen { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
 .pille { display: inline-flex; align-items: center; gap: 6px; flex: none; background: var(--karte); border-radius: 20px; padding: 3px 10px 3px 3px; font-size: 13px; font-weight: 600; }
 .suche { width: calc(100% - 4px); margin-top: 6px; border: 0; border-radius: 28px; padding: 13px 18px; background: var(--karte); color: var(--schrift); -webkit-appearance: none; }
 
@@ -94,6 +95,46 @@ a { color: inherit; }
 .eintrag small { display: block; font-size: 13px; color: var(--leise); }
 .abteilung { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; padding-top: 6px; margin-bottom: 6px; }
 .abteilung span { width: 14px; height: 14px; border-radius: 5px; }
+
+/* Nicht gefunden */
+.kachel.fehlt .bild { opacity: .4; }
+.kachel small.weg, .eintrag small.weg { color: var(--rot); font-weight: 700; }
+.artikelkopf h2 { flex: 1; min-width: 0; }
+
+/* Verlauf */
+.vergangen > span:nth-child(2) { flex: 1; min-width: 0; }
+.vergangen small { display: flex !important; align-items: center; gap: 6px; }
+.vergangen > svg, .vergangen > i { color: var(--petrol); font-style: normal; font-weight: 700; flex: none; }
+
+/* Einkaufszettel: ein Blatt vom Block, liniert, mit Randlinie und abgerissenem Rand */
+.zettel { filter: drop-shadow(0 2px 4px rgba(8,28,27,.16)); }
+.blattpapier {
+  background: var(--karte); border-radius: 10px 10px 0 0; padding-bottom: 13px;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 7px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 7px repeat-x;
+}
+.zeile-gang, .posten {
+  display: flex; align-items: center; width: 100%; text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, var(--petrol) 22%, transparent) !important;
+  background: linear-gradient(90deg, transparent 47px, rgba(192,71,107,.45) 47px 48.5px, transparent 48.5px);
+}
+.zeile-gang { min-height: 36px; align-items: flex-end; padding: 0 0 4px; font-size: 13px; font-weight: 800; color: var(--leise); }
+.zeile-gang span { width: 12px; height: 12px; border-radius: 50%; margin: 0 30px 3px 18px; flex: none; }
+.zeile-gang span.gang { background: var(--hell) !important; }
+.posten { min-height: 52px; gap: 8px; padding: 4px 10px 4px 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.posten > .kreis, .posten > .stift { flex: none; width: 22px; height: 22px; margin: 0 17px 0 13px; font-style: normal; }
+.posten > .kreis { border: 2px solid var(--rand); border-radius: 50%; }
+.posten > .stift { color: var(--petrol); text-align: center; line-height: 22px; font-size: 19px; }
+.posten .was { flex: 1; min-width: 0; }
+.posten .was b, .posten.neu .was { font-family: Varela, system-ui, sans-serif; font-weight: 400; font-size: 18px; line-height: 22px; }
+.posten .was b { display: block; }
+.posten .was small { display: block; font-size: 12px; line-height: 15px; color: var(--leise); }
+.posten .was small.weg { color: var(--rot); font-weight: 700; }
+.posten em { font-style: normal; font-weight: 700; font-size: 15px; color: var(--petrol); max-width: 110px; }
+.posten .dringend { position: static; flex: none; text-align: center; }
+.posten.neu { color: var(--petrol); }
 
 /* Leere Liste und Beleg */
 .fertig { text-align: center; }

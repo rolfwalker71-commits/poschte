@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -43,7 +44,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,9 +66,12 @@ import ch.rolfwalker.poschte.core.Catalog
 import ch.rolfwalker.poschte.core.Entry
 import ch.rolfwalker.poschte.poschte
 
-/** Search or browse by category, tap several items, add them together. */
+/**
+ * Search or browse by category. Every tap writes the item onto the list at once and the screen stays,
+ * so several can be added one after the other; a second tap takes it off again.
+ */
 @Composable
-fun AddScreen(listId: String?, onDone: () -> Unit) {
+fun AddScreen(listId: String?, write: Boolean = false, onDone: () -> Unit) {
     val context = LocalContext.current
     val store = context.poschte.store
     val cache by store.cache.collectAsState()
@@ -69,7 +80,11 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<String?>(null) }
     var ownCategory by remember { mutableStateOf("Andere") }
-    val chosen = remember { mutableStateListOf<Entry>() }
+    // Written onto the list during this visit: name in lower case to item id.
+    val added = remember(list?.id) { mutableStateMapOf<String, String>() }
+    val focus = remember { FocusRequester() }
+    // Opened to write something down: the keyboard comes with it.
+    LaunchedEffect(Unit) { if (write) focus.requestFocus() }
 
     val onList = list?.let { l -> data.open(l.id).map { it.name.lowercase() }.toSet() }.orEmpty()
     // Items this group has used before count too, including their own ones.
@@ -84,8 +99,26 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
     }
 
     fun toggle(entry: Entry) {
-        val found = chosen.firstOrNull { it.name.equals(entry.name, true) }
-        if (found != null) chosen.remove(found) else if (entry.name.lowercase() !in onList) chosen.add(entry)
+        val target = list ?: return
+        val key = entry.name.lowercase()
+        val written = added[key]
+        if (written != null) {
+            data.items.firstOrNull { it.id == written }?.let(store::delete)
+            added.remove(key)
+        } else if (key !in onList) {
+            store.add(target.id, entry.name, entry.category, entry.image)?.let { added[key] = it }
+        }
+        // Ready for the next word.
+        query = ""
+    }
+
+    /** The keyboard's Enter writes down what was typed. */
+    fun enter() {
+        val text = query.trim()
+        if (text.isEmpty()) return
+        val known = Catalog.exact(text) ?: recent.firstOrNull { it.name.equals(text, true) }
+        val entry = known ?: Entry(text.replaceFirstChar { it.uppercase() }.take(80), ownCategory, "")
+        if (entry.name.lowercase() in added) query = "" else toggle(entry)
     }
 
     val results = Catalog.search(query).filter { query.isNotBlank() || category == null || it.category == category }
@@ -97,7 +130,10 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
             onBack = onDone,
             below = {
                 TextField(
-                    query, { query = it.take(80) }, Modifier.fillMaxWidth().padding(end = 10.dp, top = 4.dp),
+                    query, { query = it.take(80) }, Modifier.fillMaxWidth().padding(end = 10.dp, top = 4.dp).focusRequester(focus),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                    // Replaces the default, which would hide the keyboard.
+                    keyboardActions = KeyboardActions(onSend = { enter() }),
                     placeholder = { Text("Artikel suchen") }, singleLine = true, shape = RoundedCornerShape(50),
                     colors = TextFieldDefaults.colors(
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
@@ -115,7 +151,7 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
                 )
             },
         )
-        Column(Modifier.weight(1f).belowHeader()) {
+        Column(Modifier.weight(1f).belowHeader().imePadding()) {
         if (query.isBlank()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AisleButton("Alle", "", MaterialTheme.colorScheme.surfaceContainerHighest, category == null) { category = null }
@@ -136,25 +172,30 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
                 if (title in Catalog.categories) AisleHeading(title) else Text(title, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
             }
             fun tiles(prefix: String, entries: List<Entry>) = items(entries, key = { "$prefix:${it.category}:${it.name}" }) { entry ->
-                val here = entry.name.lowercase() in onList
+                val mine = entry.name.lowercase() in added
+                val here = !mine && entry.name.lowercase() in onList
                 ItemTile(
-                    entry.name, entry.category, entry.image, info = if (here) "✓ dabei" else "",
-                    chosen = chosen.any { it.name.equals(entry.name, true) }, enabled = !here, onClick = { toggle(entry) },
+                    entry.name, entry.category, entry.image, info = if (here || mine) "✓ dabei" else "",
+                    chosen = mine, enabled = !here, onClick = { toggle(entry) },
                 )
             }
-            if (isNew) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Eigener Artikel", fontWeight = FontWeight.Bold)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Catalog.categories.forEach {
-                                FilterChip(selected = ownCategory == it, onClick = { ownCategory = it }, label = { Text(it) })
+            fun ownItem() {
+                if (isNew) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Eigener Artikel", fontWeight = FontWeight.Bold)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Catalog.categories.forEach {
+                                    FilterChip(selected = ownCategory == it, onClick = { ownCategory = it }, label = { Text(it) })
+                                }
                             }
+                            Button(onClick = { toggle(Entry(own, ownCategory, "")) }) { Text("«$own» dazuschreiben") }
                         }
-                        Button(onClick = { toggle(Entry(own, ownCategory, "")); query = "" }) { Text("«$own» auswählen") }
                     }
                 }
             }
+            // Matches come first: with the keyboard open there is room for few lines.
+            if (isNew && results.isEmpty()) ownItem()
             val ownRecent = recent.filter { Catalog.exact(it.name) == null && (query.isBlank() || it.name.contains(query.trim(), true)) }
             if (query.isBlank() && category == null && recent.isNotEmpty()) {
                 heading("Zuletzt gekauft")
@@ -167,15 +208,13 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
                 heading(name)
                 tiles("all", entries)
             }
+            if (isNew && results.isNotEmpty()) ownItem()
         }
-        if (chosen.isNotEmpty() && list != null) {
-            Button(
-                onClick = {
-                    chosen.forEach { store.add(list.id, it.name, it.category, it.image) }
-                    onDone()
-                },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp),
-            ) { Text(if (chosen.size == 1) "1 Artikel hinzufügen" else "${chosen.size} Artikel hinzufügen", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+        if (added.isNotEmpty()) {
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp)) {
+                val count = if (added.size == 1) "1 dazugeschrieben" else "${added.size} dazugeschrieben"
+                Text("Fertig, $count", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
         }
         }
     }

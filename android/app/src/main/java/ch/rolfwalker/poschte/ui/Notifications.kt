@@ -85,8 +85,9 @@ fun NotificationSettings() {
             },
         ) { Text("In den Android-Einstellungen erlauben") }
     }
-    Toggle("Jemand ist am Poschte", choice.shopping) { apply(choice.copy(shopping = it)) }
+    Toggle("Jemand geht oder ist am Poschte", choice.shopping) { apply(choice.copy(shopping = it)) }
     Toggle("Dringende Artikel", choice.urgent) { apply(choice.copy(urgent = it)) }
+    Toggle("Etwas nicht gefunden", choice.missing) { apply(choice.copy(missing = it)) }
     Toggle("Neue Artikel (gesammelt)", choice.added) { apply(choice.copy(added = it)) }
     Toggle("Einkauf erledigt", choice.done) { apply(choice.copy(done = it)) }
     Toggle("Ton", choice.sound) { apply(choice.copy(sound = it)) }

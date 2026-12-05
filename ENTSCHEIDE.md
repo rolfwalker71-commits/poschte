@@ -14,9 +14,14 @@ Stand: 05.12.2026. Grundlage: [FRAGEBOGEN.md](FRAGEBOGEN.md). Wo keine Antwort k
 - Gruppen, mehrere pro Person, mehrere Listen pro Gruppe, private Listen
 - Echtzeit: was fehlt, was gerade gekauft wurde (mit Name und Uhrzeit), «bin im Laden»
 - Alle Mitglieder dürfen fast alles und dürfen einladen
+- Eingeladene dürfen selbst Gruppen anlegen und weitere einladen (bestätigt am 05.12.2026)
 - Widget, Vorlagen, eigene Artikel mit eigenem Bild, Kacheln und Liste umschaltbar
 - Ca. 300 Artikel, Deutsch mit Schweizer Begriffen (Rüebli)
-- Gang-Reihenfolge pro Laden, Kundenkarten, Mikrofon in der App, Vibration (abschaltbar)
+- Keine Gang-Reihenfolge je Laden (am 05.12.2026 von Rolf gestrichen)
+- Offene Artikel erscheinen als **Einkaufszettel** (liniert, abgerissener Rand); Kacheln sind in den Einstellungen wählbar (05.12.2026)
+- Artikel erfassen: jedes Antippen oder Eingabetaste schreibt sofort auf die Liste, die Ansicht bleibt offen (05.12.2026)
+- «Nicht gefunden», «Ich gehe um …» und Verlauf gebaut; Rückfrage zum Artikel nur besprochen (05.12.2026)
+- Kundenkarten, Mikrofon in der App, Vibration (abschaltbar)
 - Onboarding und Infokarten mit Higgsfield-Bildern
 - Läden: Migros, Coop, Aldi, Lidl, Manor und weitere (selbst erfassbar)
 - Artikelwahl mit Suche und Kategorien, mehrere Artikel auf einmal

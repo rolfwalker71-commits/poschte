@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
 export interface Message {
-  type: 'shopping' | 'urgent' | 'added' | 'done';
+  type: 'shopping' | 'urgent' | 'added' | 'done' | 'missing';
   title: string;
   body: string;
   /** Name der Gruppe, Liste und auslösende Person, damit die App Bild und Ziel kennt. */

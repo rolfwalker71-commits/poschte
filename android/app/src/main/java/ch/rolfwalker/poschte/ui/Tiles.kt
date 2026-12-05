@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +38,7 @@ fun ItemTile(
     modifier: Modifier = Modifier,
     info: String = "",
     urgent: Boolean = false,
+    missing: Boolean = false,
     chosen: Boolean = false,
     enabled: Boolean = true,
     clickLabel: String? = null,
@@ -57,11 +59,16 @@ fun ItemTile(
                 Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.background(Color.White, RoundedCornerShape(18.dp)).padding(3.dp)) { ItemImage(name, catalogKey, 52.dp) }
+                Box(Modifier.background(Color.White, RoundedCornerShape(18.dp)).padding(3.dp).alpha(if (missing) 0.4f else 1f)) {
+                    ItemImage(name, catalogKey, 52.dp)
+                }
                 Text(
                     name, Modifier.padding(top = 4.dp), style = tileName, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                     textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
+                if (missing) {
+                    Text("nicht gefunden", fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                }
                 if (info.isNotEmpty()) {
                     Text(
                         info, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,

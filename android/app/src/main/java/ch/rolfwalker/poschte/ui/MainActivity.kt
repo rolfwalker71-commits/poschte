@@ -27,7 +27,7 @@ import ch.rolfwalker.poschte.push.Notices
 import ch.rolfwalker.poschte.push.Push
 import kotlinx.coroutines.launch
 
-private enum class Page { LIST, ADD, GROUP, SETTINGS, JOIN }
+private enum class Page { LIST, ADD, GROUP, SETTINGS, JOIN, HISTORY }
 
 class MainActivity : ComponentActivity() {
     private val link = mutableStateOf<String?>(null)
@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
                     val account by poschte.session.account.collectAsState()
                     var onboarded by remember { mutableStateOf(prefs.getBoolean("onboarded", false)) }
                     var page by rememberSaveable { mutableStateOf(Page.LIST) }
+                    var writing by remember { mutableStateOf(false) }
                     var listId by remember { mutableStateOf(prefs.getString("list", null)) }
                     val select: (String) -> Unit = {
                         listId = it
@@ -102,7 +103,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 page == Page.ADD -> {
                                     BackHandler { page = Page.LIST }
-                                    AddScreen(listId) { page = Page.LIST }
+                                    AddScreen(listId, writing) { page = Page.LIST }
                                 }
                                 page == Page.GROUP -> {
                                     BackHandler { page = Page.LIST }
@@ -112,11 +113,17 @@ class MainActivity : ComponentActivity() {
                                     BackHandler { page = Page.LIST }
                                     SettingsScreen { page = Page.LIST }
                                 }
+                                page == Page.HISTORY -> {
+                                    BackHandler { page = Page.LIST }
+                                    HistoryScreen(listId) { page = Page.LIST }
+                                }
                                 else -> ListScreen(
                                     listId, select,
-                                    onAdd = { page = Page.ADD },
+                                    onAdd = { writing = false; page = Page.ADD },
+                                    onWrite = { writing = true; page = Page.ADD },
                                     onGroup = { page = Page.GROUP },
                                     onSettings = { page = Page.SETTINGS },
+                                    onHistory = { page = Page.HISTORY },
                                 )
                             }
                         }

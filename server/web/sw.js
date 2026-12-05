@@ -1,10 +1,10 @@
 // Damit die App ohne Empfang startet. Programm: zuerst vom Server (so ist es nach einem Update
 // sofort neu), sonst aus dem Speicher. Bilder und Schrift: aus dem Speicher, im Hintergrund erneuert.
-const CACHE = 'poschte-3';
+const CACHE = 'poschte-4';
 const SHELL = [
   '/', '/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/anmelden.js', '/js/artikel.js', '/js/gruppen.js', '/js/katalog.js', '/js/liste.js',
-  '/js/logik.js', '/js/meldungen.js', '/js/store.js', '/js/ui.js',
+  '/js/logik.js', '/js/meldungen.js', '/js/store.js', '/js/ui.js', '/js/verlauf.js',
   '/schrift/varela_round.ttf', '/bilder/logo.png', '/bilder/wagen.png', '/bilder/nacht/wagen.png',
   '/bilder/art_laden.jpg', '/bilder/art_willkommen.jpg',
 ];

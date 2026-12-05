@@ -24,6 +24,7 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 
 ## Android (in android/, Vorbild: Circle)
 `./gradlew testDebugUnitTest assembleDebug` (Java 21), `sh scripts/build-apk.sh`, `sh scripts/release.sh`.
+- `ui/Note.kt` Einkaufszettel (Standardansicht; Einstellung `kacheln`), Web: `.zettel` in `liste.js`/`app.css`.
 - `core/` Daten und Logik (`Store`: letzter Serverstand plus Warteschlange, `Catalog` Artikel), `ui/` Oberflächen, `update/` GitHub-Updater.
 - Artikelbilder: `assets/artikel/*.webp`, erzeugt mit `scripts/artikel-bilder.py` (Higgsfield, kostet Credits: vorher fragen). Ein Test verlangt für jeden Katalogartikel ein Bild.
 - Code-Kommentare und Commits für Android auf Englisch, Oberfläche Deutsch.

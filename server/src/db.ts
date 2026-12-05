@@ -90,6 +90,17 @@ const MIGRATIONS: string[] = [
   );
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `,
+  // «Nicht gefunden» am Artikel, angekündigter Einkauf («Ich gehe um …») und die Meldung dazu.
+  `
+  ALTER TABLE items ADD COLUMN missing_by TEXT REFERENCES users(id) ON DELETE SET NULL;
+  ALTER TABLE items ADD COLUMN missing_at TEXT;
+  ALTER TABLE push ADD COLUMN missing INTEGER NOT NULL DEFAULT 1;
+  CREATE TABLE plans (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    list_id TEXT NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+    at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

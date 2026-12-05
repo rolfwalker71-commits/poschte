@@ -56,16 +56,18 @@ class Store(context: Context, private val session: Session, private val onLogout
 
     // ---------- Items: work offline ----------
 
-    fun add(listId: String, name: String, category: String, catalogKey: String = "", quantity: String = "") {
-        val account = session.account.value ?: return
+    fun add(listId: String, name: String, category: String, catalogKey: String = "", quantity: String = ""): String? {
+        val account = session.account.value ?: return null
+        val id = UUID.randomUUID().toString()
         enqueue(
             Op.Put(
                 Item(
-                    id = UUID.randomUUID().toString(), listId = listId, name = name.take(80), category = category,
+                    id = id, listId = listId, name = name.take(80), category = category,
                     catalogKey = catalogKey, quantity = quantity, addedBy = account.userId, addedAt = Instant.now().toString(),
                 ),
             ),
         )
+        return id
     }
 
     fun change(item: Item) = enqueue(Op.Put(item))
@@ -73,6 +75,11 @@ class Store(context: Context, private val session: Session, private val onLogout
     fun setBought(item: Item, bought: Boolean) {
         val account = session.account.value ?: return
         enqueue(Op.Bought(item.id, bought, account.userId, Instant.now().toString()))
+    }
+
+    fun setMissing(item: Item, missing: Boolean) {
+        val account = session.account.value ?: return
+        enqueue(Op.Missing(item.id, missing, account.userId, Instant.now().toString()))
     }
 
     fun delete(item: Item) = enqueue(Op.Delete(item.id))
@@ -119,6 +126,9 @@ class Store(context: Context, private val session: Session, private val onLogout
             )
             is Op.Bought -> Api.json.decodeFromString<Item>(
                 call("POST", "/api/items/${op.itemId}/bought") { put("bought", op.bought) },
+            )
+            is Op.Missing -> Api.json.decodeFromString<Item>(
+                call("POST", "/api/items/${op.itemId}/missing") { put("missing", op.missing) },
             )
             is Op.Delete -> {
                 call("DELETE", "/api/items/${op.itemId}")
@@ -237,6 +247,12 @@ class Store(context: Context, private val session: Session, private val onLogout
             "group_removed" -> field("groupId")?.let { id -> server { it.withoutGroup(id) } }
             // New members or a new group bring lists and items with them.
             "group" -> refresh()
+            "plan" -> {
+                val user = field("userId") ?: return
+                val list = field("listId") ?: return
+                val at = field("at")
+                server { s -> s.copy(plans = s.plans.filterNot { it.userId == user } + listOfNotNull(at?.let { Plan(user, list, it) })) }
+            }
             "shopping" -> {
                 val user = field("userId") ?: return
                 val list = field("listId") ?: return

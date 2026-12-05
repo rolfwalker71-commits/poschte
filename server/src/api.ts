@@ -10,6 +10,10 @@ const MAX_MEMBERS_PER_GROUP = 30;
 const MAX_LISTS = 30;
 const MAX_ITEMS_PER_LIST = 500;
 const BOUGHT_HISTORY = 50;
+const HISTORY_LIMIT = 1000;
+/** Eine Ankündigung gilt bis eine Stunde nach der genannten Zeit. */
+const PLAN_OVER_MS = 60 * 60_000;
+const PLAN_AHEAD_MS = 36 * 60 * 60_000;
 
 export interface Session { userId: string; deviceId: string }
 export interface Context { db: DatabaseSync; hub: Hub; publicUrl: string; notify: Notifier }
@@ -109,6 +113,8 @@ const itemView = (item: Row) => ({
   addedAt: item.added_at,
   boughtBy: item.bought_by,
   boughtAt: item.bought_at,
+  missingBy: item.missing_by,
+  missingAt: item.missing_at,
   updatedAt: item.updated_at,
 });
 
@@ -132,6 +138,8 @@ function snapshot(db: DatabaseSync, userId: string) {
     items: lists.flatMap((l) => [...open.all(l.id), ...bought.all(l.id, BOUGHT_HISTORY)].map(itemView)),
     shopping: lists.flatMap((l) =>
       db.prepare('SELECT user_id AS userId, list_id AS listId, since FROM shopping WHERE list_id = ?').all(l.id)),
+    plans: lists.flatMap((l) => db.prepare('SELECT user_id AS userId, list_id AS listId, at FROM plans WHERE list_id = ? AND at > ?')
+      .all(l.id, new Date(Date.now() - PLAN_OVER_MS).toISOString())),
     serverTime: nowIso(),
   };
 }
@@ -208,6 +216,10 @@ function removeMember(ctx: Context, group: Row, userId: string) {
     'SELECT 1 FROM shopping s JOIN lists l ON l.id = s.list_id WHERE s.user_id = ? AND l.group_id = ?',
   ).get(userId, group.id);
   if (shoppingHere) stopShopping(ctx, userId);
+  const plannedHere = db.prepare(
+    'SELECT 1 FROM plans p JOIN lists l ON l.id = p.list_id WHERE p.user_id = ? AND l.group_id = ?',
+  ).get(userId, group.id);
+  if (plannedHere) dropPlan(ctx, userId);
   transaction(db, () => {
     db.prepare('DELETE FROM memberships WHERE group_id = ? AND user_id = ?').run(group.id, userId);
     // Offene Einladungen der entfernten Person dürfen nicht weiter gelten.
@@ -257,6 +269,23 @@ function stopShopping(ctx: Context, userId: string) {
   const list = ctx.db.prepare('SELECT * FROM lists WHERE id = ?').get(current.list_id)!;
   ctx.db.prepare('DELETE FROM shopping WHERE user_id = ?').run(userId);
   ctx.hub.send(audience(ctx.db, list), { type: 'shopping', userId, listId: list.id, since: null });
+}
+
+function dropPlan(ctx: Context, userId: string) {
+  const current = ctx.db.prepare('SELECT list_id FROM plans WHERE user_id = ?').get(userId);
+  if (!current) return;
+  const list = ctx.db.prepare('SELECT * FROM lists WHERE id = ?').get(current.list_id)!;
+  ctx.db.prepare('DELETE FROM plans WHERE user_id = ?').run(userId);
+  ctx.hub.send(audience(ctx.db, list), { type: 'plan', userId, listId: list.id, at: null });
+}
+
+/** Die Zeit einer Ankündigung: weder vorbei noch weiter als anderthalb Tage weg. */
+function planTime(body: Body): string {
+  const at = Date.parse(text(body, 'at', 40));
+  if (Number.isNaN(at) || at < Date.now() - 5 * 60_000 || at > Date.now() + PLAN_AHEAD_MS) {
+    throw new ApiError(400, 'invalid', 'Bitte eine Zeit in den nächsten 36 Stunden wählen.');
+  }
+  return new Date(at).toISOString();
 }
 
 // ---------- Routen ----------
@@ -442,11 +471,53 @@ export const routes: Route[] = [
     // Wer zuerst abhakt, bleibt stehen, auch wenn ein zweites Gerät später dasselbe meldet.
     if (bought !== !!item.bought_at) {
       const at = nowIso();
-      ctx.db.prepare('UPDATE items SET bought_by = ?, bought_at = ?, added_at = ?, updated_at = ? WHERE id = ?')
-        .run(bought ? session!.userId : null, bought ? at : null, bought ? item.added_at : at, at, item.id);
+      // Abhaken oder zurücksetzen hebt auch «nicht gefunden» auf.
+      ctx.db.prepare(
+        `UPDATE items SET bought_by = ?, bought_at = ?, added_at = ?, updated_at = ?, missing_by = NULL, missing_at = NULL
+         WHERE id = ?`,
+      ).run(bought ? session!.userId : null, bought ? at : null, bought ? item.added_at : at, at, item.id);
     }
     return publishItem(ctx, list, String(item.id));
   }),
+
+  /** «Nicht gefunden»: der Artikel bleibt offen, die anderen erfahren davon. */
+  route('POST', '/api/items/:id/missing', (ctx, { params, body, session }) => {
+    const { item, list } = requireItem(ctx.db, params[0]!.toLowerCase(), session!.userId);
+    const missing = !!flag(body, 'missing', true);
+    const changed = !item.bought_at && missing !== !!item.missing_at;
+    if (changed) {
+      const at = nowIso();
+      ctx.db.prepare('UPDATE items SET missing_by = ?, missing_at = ?, updated_at = ? WHERE id = ?')
+        .run(missing ? session!.userId : null, missing ? at : null, at, item.id);
+    }
+    const view = publishItem(ctx, list, String(item.id));
+    if (changed && missing) ctx.notify.missing(session!.userId, list, String(item.id));
+    return view;
+  }),
+
+  /** Was auf dieser Liste gekauft wurde, das Neuste zuerst. */
+  route('GET', '/api/lists/:id/history', ({ db }, { params, session }) => {
+    const list = requireList(db, params[0]!, session!.userId);
+    return {
+      items: db.prepare('SELECT * FROM items WHERE list_id = ? AND bought_at IS NOT NULL ORDER BY bought_at DESC LIMIT ?')
+        .all(list.id, HISTORY_LIMIT).map(itemView),
+    };
+  }),
+
+  /** «Ich gehe um …»: höchstens eine Ankündigung pro Person. */
+  route('PUT', '/api/plan', (ctx, { body, session }) => {
+    const list = requireList(ctx.db, text(body, 'listId', 36), session!.userId);
+    if (!list.group_id) throw new ApiError(400, 'invalid', 'Ankündigen geht nur bei Listen einer Gruppe.');
+    const at = planTime(body);
+    const current = ctx.db.prepare('SELECT list_id, at FROM plans WHERE user_id = ?').get(session!.userId);
+    if (current && current.list_id === list.id && current.at === at) return;
+    dropPlan(ctx, session!.userId);
+    ctx.db.prepare('INSERT INTO plans (user_id, list_id, at) VALUES (?, ?, ?)').run(session!.userId, list.id, at);
+    ctx.hub.send(audience(ctx.db, list), { type: 'plan', userId: session!.userId, listId: list.id, at });
+    ctx.notify.plan(session!.userId, list, at);
+  }),
+
+  route('DELETE', '/api/plan', (ctx, { session }) => dropPlan(ctx, session!.userId)),
 
   route('DELETE', '/api/items/:id', ({ db, hub }, { params, session }) => {
     const { item, list } = requireItem(db, params[0]!.toLowerCase(), session!.userId);
@@ -457,6 +528,8 @@ export const routes: Route[] = [
   route('PUT', '/api/shopping', (ctx, { body, session }) => {
     const list = requireList(ctx.db, text(body, 'listId', 36), session!.userId);
     stopShopping(ctx, session!.userId);
+    // Wer da ist, geht nicht mehr erst.
+    dropPlan(ctx, session!.userId);
     const since = nowIso();
     ctx.db.prepare('INSERT INTO shopping (user_id, list_id, since) VALUES (?, ?, ?)').run(session!.userId, list.id, since);
     ctx.hub.send(audience(ctx.db, list), { type: 'shopping', userId: session!.userId, listId: list.id, since });
@@ -494,13 +567,14 @@ export const routes: Route[] = [
       }
       target = JSON.stringify(sub);
     } else throw new ApiError(400, 'invalid', 'Unbekannte Art.');
-    const defaults: Record<string, boolean> = { shopping: true, urgent: true, added: false, done: false };
+    const defaults: Record<string, boolean> = { shopping: true, urgent: true, added: false, done: false, missing: true };
     const values = KINDS.map((k) => flag(body, k, defaults[k]!));
     transaction(db, () => {
       // Dieselbe Adresse gehört nur dem Gerät, das sie zuletzt gemeldet hat.
       db.prepare('DELETE FROM push WHERE device_id = ? OR target = ?').run(session!.deviceId, target);
       db.prepare(
-        `INSERT INTO push (device_id, kind, target, ${KINDS.join(', ')}, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO push (device_id, kind, target, ${KINDS.join(', ')}, updated_at)
+         VALUES (?, ?, ?, ${KINDS.map(() => '?').join(', ')}, ?)`,
       ).run(session!.deviceId, kind, target, ...values, nowIso());
     });
   }),

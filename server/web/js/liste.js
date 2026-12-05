@@ -22,20 +22,27 @@ export function listView(root, go) {
     const list = currentList(data);
     const group = data.groups.find((g) => g.id === list?.groupId);
     const there = data.shopping.some((s) => s.listId === list?.id && s.userId === me);
+    const plans = list ? L.plans(data, list.id) : [];
+    const mine = plans.find((p) => p.userId === me);
 
     const top = header({
       title: group?.name ?? (list ? 'Privat' : 'Poschte!'),
       onTitle: () => go('gruppen'),
       trailing: [
         !group && h('button.nackt', { type: 'button', onclick: () => go('gruppen') }, 'Gruppen'),
+        list && h('button.nackt', { type: 'button', onclick: () => go('verlauf'), 'aria-label': 'Verlauf' }, icon('history')),
         h('button.nackt', { type: 'button', onclick: () => go('einstellungen'), 'aria-label': 'Einstellungen' }, icon('gear')),
       ],
       beside: list?.groupId && h(`button.imladen${there ? '.an' : ''}`, {
         type: 'button',
         onclick: () => (there ? store.request('DELETE', '/api/shopping') : store.request('PUT', '/api/shopping', { listId: list.id })),
       }, there ? 'Ich bin im Laden ✓' : 'Ich bin im Laden'),
-      below: group && h('button.pillen', { type: 'button', onclick: () => go('gruppen'), 'aria-label': 'Gruppen' },
-        group.members.map((m) => personPill(m.name, m.avatar))),
+      below: group && h('div.leiste', {},
+        h('button.pillen', { type: 'button', onclick: () => go('gruppen'), 'aria-label': 'Gruppen' },
+          group.members.map((m) => personPill(m.name, m.avatar))),
+        // Vorher sagen, wann man geht, damit die anderen noch etwas ergänzen können.
+        list && !there && h(`button.imladen${mine ? '.an' : ''}`, { type: 'button', onclick: () => announce(list.id, mine?.at) },
+          mine ? `Ich gehe ${L.planned(mine.at)} ✓` : 'Ich gehe um …')),
     });
 
     const chips = h('div.chips', {}, data.lists.map((entry) => {
@@ -67,6 +74,9 @@ export function listView(root, go) {
       others.map((s) => h('div.banner', {},
         avatar(L.personName(data, s.userId), L.person(data, s.userId)?.avatar, 28),
         `${L.personName(data, s.userId)} ist seit ${L.moment(s.since)} im Laden`)),
+      plans.filter((p) => p.userId !== me).map((p) => h('div.banner', {},
+        avatar(L.personName(data, p.userId), L.person(data, p.userId)?.avatar, 28),
+        `${L.personName(data, p.userId)} geht ${L.planWords(p.at)} poschte`)),
       open.length ? [progress(open.length, bought.length), items(L.sortOpen(open))] : done(data, list.id, bought.length > 0));
 
     root.replaceChildren(...[
@@ -89,22 +99,40 @@ export function listView(root, go) {
   }
 
   function items(sorted) {
-    if (store.settings.tiles) {
+    if (store.settings.kacheln) {
       return h('div.raster', {}, sorted.map((item) => tile({
         name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent,
+        missing: !!item.missingAt,
         label: 'Gekauft', onTap: () => buy(item, true), onLong: () => edit(item),
       })));
     }
-    const groups = Map.groupBy
-      ? Map.groupBy(sorted, (i) => i.category || 'Andere')
-      : sorted.reduce((map, i) => map.set(i.category || 'Andere', [...(map.get(i.category || 'Andere') ?? []), i]), new Map());
-    return h('div.zeilen', {}, [...groups].map(([category, entries]) => [
-      aisleHeading(category),
-      entries.map((item) => aisleStyle(press(h('button.eintrag', { type: 'button' },
-        itemImage(item.name, item.catalogKey, 46),
-        h('span', {}, h('b', {}, item.name), details(item) && h('small', {}, details(item)))),
-      () => buy(item, true), () => edit(item)), item.category)),
-    ]));
+    return note(sorted);
+  }
+
+  /** Der Einkaufszettel: Gang für Gang, ein Kreis zum Abhaken und unten eine freie Zeile. */
+  function note(sorted) {
+    const aisles = sorted.reduce((map, i) => map.set(i.category || 'Andere', [...(map.get(i.category || 'Andere') ?? []), i]), new Map());
+    return h('div.zettel', {}, h('div.blattpapier', {},
+      [...aisles].map(([category, entries]) => [
+        h('h3.zeile-gang', {}, aisleStyle(h('span'), category), category),
+        entries.map((item) => {
+          const info = details({ ...item, quantity: '' }, false);
+          return press(h('button.posten', {
+            type: 'button',
+            'aria-label': ['Gekauft', item.name, item.quantity, item.urgent ? 'dringend' : '', item.missingAt ? 'nicht gefunden' : '', info]
+              .filter(Boolean).join(', '),
+          },
+          h('i.kreis', { 'aria-hidden': 'true' }),
+          h('span.was', {}, h('b', {}, item.name), item.missingAt && h('small.weg', {}, 'nicht gefunden'),
+            info && h('small', {}, info)),
+          item.urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'),
+          item.quantity && h('em', {}, item.quantity),
+          itemImage(item.name, item.catalogKey, 34)),
+          () => buy(item, true), () => edit(item));
+        }),
+      ]),
+      h('button.posten.neu', { type: 'button', onclick: () => go('schreiben') },
+        h('i.stift', { 'aria-hidden': 'true' }, '✎'), h('span.was', {}, 'Dazuschreiben …'))));
   }
 
   /** Nichts mehr zu holen: ein Bild statt einer leeren Seite, das Übliche zum Antippen. */
@@ -129,6 +157,37 @@ export function listView(root, go) {
     }));
   }
 
+  /** Wann gehst du? Eine Zeit, die heute vorbei ist, meint morgen. */
+  function announce(listId, current) {
+    const start = current ? new Date(current) : new Date(Math.ceil((Date.now() + 20 * 60_000) / 1_800_000) * 1_800_000);
+    dialog((close) => {
+      const input = h('input', { type: 'time', required: true, value: L.time(start.toISOString()), 'aria-label': 'Uhrzeit' });
+      const words = h('p', {});
+      const describe = () => {
+        const text = input.value ? L.planWords(L.nextTime(input.value).toISOString()) : '';
+        words.textContent = `${text.slice(0, 1).toUpperCase()}${text.slice(1)}. Die anderen bekommen Bescheid und können noch etwas ergänzen.`;
+      };
+      input.addEventListener('input', describe);
+      describe();
+      return [
+        h('h2', {}, 'Wann gehst du poschte?'), input, words,
+        current && h('button.text.rot', {
+          type: 'button', onclick: () => { close(); store.request('DELETE', '/api/plan'); },
+        }, 'Ankündigung zurücknehmen'),
+        h('div.knoepfe', {},
+          h('button.text', { type: 'button', onclick: close }, 'Abbrechen'),
+          h('button.text', {
+            type: 'button',
+            onclick: () => {
+              if (!input.value) return;
+              close();
+              store.request('PUT', '/api/plan', { listId, at: L.nextTime(input.value).toISOString() });
+            },
+          }, 'Ankündigen')),
+      ];
+    });
+  }
+
   function edit(item) {
     dialog((close) => {
       const quantity = h('input', { value: item.quantity, maxLength: 40, autocomplete: 'off' });
@@ -142,9 +201,22 @@ export function listView(root, go) {
         });
         return button;
       };
+      const edited = () => ({ ...item, ...flags, quantity: quantity.value.trim(), note: note.value.trim() });
+      const changed = () => ['quantity', 'note', 'urgent', 'offer', 'optional'].some((key) => edited()[key] !== item[key]);
       return [
         // Der Fokus liegt auf dem Kopf, damit auf dem iPhone nicht sofort die Tastatur aufgeht.
-        h('div.artikelkopf', { tabIndex: -1, autofocus: true }, itemImage(item.name, item.catalogKey, 40), h('h2', {}, item.name)),
+        h('div.artikelkopf', { tabIndex: -1, autofocus: true }, itemImage(item.name, item.catalogKey, 40), h('h2', {}, item.name),
+          // Für die Person vor dem leeren Regal.
+          h('button.chip', {
+            type: 'button',
+            onclick: () => {
+              close();
+              if (changed()) store.change(edited());
+              store.setMissing(item, !item.missingAt);
+            },
+          }, item.missingAt ? 'Doch da' : 'Nicht gefunden')),
+        item.missingAt && h('p.fehler', {},
+          `${L.personName(store.data(), item.missingBy)} hat das nicht gefunden, ${L.moment(item.missingAt)}`),
         h('label', {}, 'Menge', quantity),
         h('div.chips', {}, ['1', '2', '4', '500 g', '1 kg', '1 l'].map((value) =>
           chip(false, value, () => { quantity.value = value; }))),
@@ -156,7 +228,7 @@ export function listView(root, go) {
             type: 'button',
             onclick: () => {
               close();
-              store.change({ ...item, ...flags, quantity: quantity.value.trim(), note: note.value.trim() });
+              store.change(edited());
             },
           }, 'Speichern')),
       ];

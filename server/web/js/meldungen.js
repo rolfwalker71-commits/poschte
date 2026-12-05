@@ -3,14 +3,15 @@ import * as store from './store.js';
 import { h } from './ui.js';
 
 const KINDS = [
-  ['shopping', 'Jemand ist am Poschte'],
+  ['shopping', 'Jemand geht oder ist am Poschte'],
   ['urgent', 'Dringende Artikel'],
+  ['missing', 'Etwas nicht gefunden'],
   ['added', 'Neue Artikel (gesammelt)'],
   ['done', 'Einkauf erledigt'],
 ];
 
 const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const chosen = () => ({ shopping: true, urgent: true, added: false, done: false, ...store.settings.notify });
+const chosen = () => ({ shopping: true, urgent: true, added: false, done: false, missing: true, ...store.settings.notify });
 
 let vapidKey = null;
 let subscription = null;

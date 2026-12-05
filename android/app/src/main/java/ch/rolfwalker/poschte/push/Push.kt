@@ -25,6 +25,7 @@ data class Choice(
     val urgent: Boolean,
     val added: Boolean,
     val done: Boolean,
+    val missing: Boolean,
     val sound: Boolean,
     val vibration: Boolean,
 )
@@ -54,6 +55,7 @@ object Push {
             urgent = getBoolean("notify_urgent", true),
             added = getBoolean("notify_added", false),
             done = getBoolean("notify_done", false),
+            missing = getBoolean("notify_missing", true),
             sound = getBoolean("notify_sound", true),
             vibration = getBoolean("notify_vibration", true),
         )
@@ -66,6 +68,7 @@ object Push {
             .putBoolean("notify_urgent", choice.urgent)
             .putBoolean("notify_added", choice.added)
             .putBoolean("notify_done", choice.done)
+            .putBoolean("notify_missing", choice.missing)
             .putBoolean("notify_sound", choice.sound)
             .putBoolean("notify_vibration", choice.vibration)
             .apply()
@@ -119,6 +122,7 @@ object Push {
                 put("urgent", choice.urgent)
                 put("added", choice.added)
                 put("done", choice.done)
+                put("missing", choice.missing)
             }
         } catch (e: CancellationException) {
             throw e

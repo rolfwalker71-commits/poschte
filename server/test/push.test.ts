@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import { createInvite } from '../src/core.ts';
 import { openDatabase } from '../src/db.ts';
+import { when } from '../src/notify.ts';
 import { allowedEndpoint, createPush, encrypt, type Message, type Push, type Target } from '../src/push.ts';
 import { createApp } from '../src/server.ts';
 
@@ -111,6 +112,57 @@ describe('Benachrichtigungen', () => {
     assert.deepEqual(await delivered(), [[p.ben_, 'Einkauf erledigt', 'Anna: 1 gekauft, 1 noch offen']]);
   });
 
+  it('meldet «nicht gefunden» einmal und lässt den Artikel offen, bis er gekauft ist', async () => {
+    const p = await pair();
+    const id = await p.put(p.anna, 'Milch', { quantity: '2 l' });
+    const marked = await call('POST', `/api/items/${id}/missing`, p.ben.token, { missing: true });
+    await call('POST', `/api/items/${id}/missing`, p.ben.token, { missing: true });
+    assert.equal(marked.data.missingBy, p.ben.userId);
+    assert.equal(marked.data.boughtAt, null);
+    assert.deepEqual(await delivered(), [[p.anna_, 'Nicht gefunden: Milch, 2 l', 'Ben hat das nicht bekommen («Einkauf»)']]);
+    const bought = (await call('POST', `/api/items/${id}/bought`, p.anna.token, { bought: true })).data;
+    assert.equal(bought.missingAt, null);
+    assert.equal((await call('POST', `/api/items/${id}/missing`, p.ben.token, { missing: true })).data.missingAt, null);
+
+    const stranger = await redeem(createInvite(db, 'new').code, 'Fremd');
+    assert.equal((await call('POST', `/api/items/${id}/missing`, stranger.token, { missing: true })).status, 404);
+    assert.equal((await call('GET', `/api/lists/${p.listId}/history`, stranger.token)).status, 404);
+    const history = (await call('GET', `/api/lists/${p.listId}/history`, p.ben.token)).data.items;
+    assert.deepEqual(history.map((i: any) => [i.name, i.boughtBy]), [['Milch', p.anna.userId]]);
+    assert.equal((await call('PUT', '/api/plan', stranger.token, { listId: p.listId, at: new Date().toISOString() })).status, 404);
+  });
+
+  it('kündigt den Einkauf an, merkt ihn sich und vergisst ihn beim Ankommen', async () => {
+    const p = await pair();
+    const at = new Date(Date.now() + 60_000).toISOString();
+    assert.equal((await call('PUT', '/api/plan', p.anna.token, { listId: p.listId, at })).status, 204);
+    await call('PUT', '/api/plan', p.anna.token, { listId: p.listId, at });
+    const [first, ...more] = await delivered();
+    assert.deepEqual(more, []);
+    assert.equal(first![0], p.ben_);
+    assert.match(String(first![1]), /^Anna geht (morgen )?um \d\d:\d\d poschte$/);
+    const plans = async () => (await call('GET', '/api/sync', p.ben.token)).data.plans;
+    assert.deepEqual(await plans(), [{ userId: p.anna.userId, listId: p.listId, at }]);
+    await call('PUT', '/api/shopping', p.anna.token, { listId: p.listId });
+    assert.deepEqual(await plans(), []);
+
+    for (const bad of ['gestern', new Date(Date.now() - 3_600_000).toISOString(), new Date(Date.now() + 48 * 3_600_000).toISOString()]) {
+      assert.equal((await call('PUT', '/api/plan', p.anna.token, { listId: p.listId, at: bad })).status, 400, bad);
+    }
+    const own = (await call('POST', '/api/lists', p.anna.token, { name: 'Geschenk' })).data;
+    assert.equal((await call('PUT', '/api/plan', p.anna.token, { listId: own.id, at })).status, 400);
+
+    await call('PUT', '/api/plan', p.ben.token, { listId: p.listId, at });
+    await call('DELETE', `/api/groups/${p.anna.groupId}/members/${p.ben.userId}`, p.anna.token);
+    assert.deepEqual((await call('GET', '/api/sync', p.anna.token)).data.plans, []);
+  });
+
+  it('nennt Zeiten in Meldungen in Schweizer Zeit', () => {
+    const now = new Date('2026-12-05T10:00:00Z');
+    assert.equal(when('2026-12-05T16:30:00Z', now), 'um 17:30');
+    assert.equal(when('2026-12-06T07:00:00Z', now), 'morgen um 08:00');
+  });
+
   it('hält sich an die Auswahl und meldet Ausgetretenen und Privates nichts', async () => {
     const p = await pair({ urgent: false });
     await p.put(p.anna, 'Milch', { urgent: true });
@@ -143,7 +195,7 @@ describe('Benachrichtigungen', () => {
     assert.equal((await call('PUT', '/api/push', p.anna.token, { ...web, endpoint: 'https://192.168.1.1/x' })).status, 400);
     assert.equal((await call('PUT', '/api/push', p.anna.token, { ...web, endpoint: 'https://web.push.apple.com/x' })).status, 204);
     const state = (await call('GET', '/api/push', p.anna.token)).data;
-    assert.deepEqual(state.kinds, { shopping: true, urgent: true, added: false, done: false });
+    assert.deepEqual(state.kinds, { shopping: true, urgent: true, added: false, done: false, missing: true });
     assert.equal(state.firebase.projectId, 'p');
     for (const bad of ['http://web.push.apple.com/x', 'https://push.apple.com.evil.example/x', 'https://a@fcm.googleapis.com/x']) {
       assert.equal(allowedEndpoint(bad), false, bad);

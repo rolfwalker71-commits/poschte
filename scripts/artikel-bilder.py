@@ -578,8 +578,23 @@ Grusskarte=a greeting card with a heart
 """.strip().splitlines())
 
 
+# Später ergänzte Artikel: eigene Bögen ganz am Ende, damit die Nummern bleiben.
+FOURTH = dict(line.split("=", 1) for line in """
+Rosé=a wine bottle with pink rose wine and a filled wine glass, blank label
+Champagner=a champagne bottle with gold foil neck and a champagne flute, blank label
+Aperitif=a large round wine glass with orange-red spritz, ice cubes, an orange slice and a straw
+Grappa=a tall slim clear glass bottle with a small bunch of grapes, blank label
+Kirsch=a clear square schnapps bottle with two red cherries and a tiny shot glass, blank label
+Tequila=a stubby bottle of golden tequila with a lime wedge and a salt-rimmed shot glass, blank label
+Cognac=a bulbous brown cognac bottle with a snifter glass, blank label
+Tonic=a small clear bottle of sparkling tonic water with a glass, bubbles and a lime slice, blank label
+Panaché=a tall glass of pale cloudy shandy beer with foam and a lemon slice
+""".strip().splitlines())
+
 # Wo der Bilddienst die Reihenfolge nicht eingehalten hat: so liegt es wirklich auf dem Bogen.
 ACTUAL = {26: {3: "Reiswaffeln", 4: "Pralinen", 5: "Schoggiriegel", 6: "Lutscher", 7: "Lakritze", 8: "Marshmallows"}}
+# Bögen mit weniger als vier Reihen, obwohl vier verlangt waren.
+ROWS = {38: 3}
 # Nachträglich neu gezeichnet; nach allen anderen, damit die Nummern bleiben.
 REDONE_LATE = [["Likör", "Wodka"]]
 
@@ -627,7 +642,7 @@ def sheets():
     """Feste Aufteilung: alle beschriebenen Artikel in Katalogreihenfolge, je 16, dann die Nachbesserungen."""
     names = [n for n in catalog_names() if n in DESCRIPTIONS]
     more, third = list(MORE), list(THIRD)
-    return [names[i:i + 16] for i in range(0, len(names), 16)] + REDONE + [part[i:i + 16] for part in (more, third) for i in range(0, len(part), 16)] + REDONE_LATE
+    return [names[i:i + 16] for i in range(0, len(names), 16)] + REDONE + [part[i:i + 16] for part in (more, third) for i in range(0, len(part), 16)] + REDONE_LATE + [list(FOURTH)]
 
 
 def generate(folder, number):
@@ -635,7 +650,7 @@ def generate(folder, number):
     if target.exists():
         return f"{number:02} vorhanden"
     names = sheets()[number]
-    listing = " ".join(f"{i + 1}) {(DESCRIPTIONS | MORE | THIRD)[n]};" for i, n in enumerate(names))
+    listing = " ".join(f"{i + 1}) {(DESCRIPTIONS | MORE | THIRD | FOURTH)[n]};" for i, n in enumerate(names))
     spare = 16 - len(names)
     prompt = (
         "The reference image shows only the drawing style, do not include the cheese. Draw an icon sheet in exactly "
@@ -691,11 +706,12 @@ def cut(folder):
         mask = small.point(lambda v: 255 if v < 238 else 0).convert("L").point(lambda v: 255 if v else 0)
         mask = mask.filter(ImageFilter.MaxFilter(3))
         boxes = {}
+        rows = ROWS.get(number, 4)
         for size, x0, y0, x1, y1, cx, cy in components(mask.tobytes(), 512, 512):
             # Kleinkram weg, und feine Gitterlinien, die manche Bögen trotz Verbot haben.
             if size < 12 or max(x1 - x0, y1 - y0) > 200:
                 continue
-            cell = min(3, int(cy // 128)) * 4 + min(3, int(cx // 128))
+            cell = min(rows - 1, int(cy * rows // 512)) * 4 + min(3, int(cx // 128))
             b = boxes.get(cell, (x0, y0, x1, y1))
             boxes[cell] = (min(b[0], x0), min(b[1], y0), max(b[2], x1), max(b[3], y1))
         scale = sheet.width / 512
@@ -752,8 +768,8 @@ if __name__ == "__main__":
         have = {OLD.get(n, slug(n)) for n in catalog_names()} & {p.stem for p in ASSETS.glob("*")}
         open_names = [n for n in catalog_names() if OLD.get(n, slug(n)) not in have]
         print(len(catalog_names()), "Artikel,", len(open_names), "ohne Bild,", len(sheets()), "Bögen")
-        print("ohne Beschreibung:", [n for n in open_names if n not in DESCRIPTIONS | MORE | THIRD])
-        print("beschrieben, nicht im Katalog:", [n for n in DESCRIPTIONS | MORE | THIRD if n not in catalog_names()])
+        print("ohne Beschreibung:", [n for n in open_names if n not in DESCRIPTIONS | MORE | THIRD | FOURTH])
+        print("beschrieben, nicht im Katalog:", [n for n in DESCRIPTIONS | MORE | THIRD | FOURTH if n not in catalog_names()])
     elif command == "erzeugen":
         folder = Path(sys.argv[2])
         folder.mkdir(parents=True, exist_ok=True)

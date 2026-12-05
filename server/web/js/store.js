@@ -11,7 +11,7 @@ const read = (key, fallback) => {
 };
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
-export const settings = read('poschte.settings', { tiles: true, vibration: true, list: null });
+export const settings = read('poschte.settings', { kacheln: false, vibration: true, list: null });
 export function setSetting(key, value) {
   settings[key] = value;
   write('poschte.settings', settings);
@@ -93,24 +93,30 @@ function enqueue(op) {
   attempt(flush);
 }
 
+/** Schreibt einen Artikel auf die Liste und gibt seine ID zurück. */
 export function add(listId, entry) {
   if (!state.session) return;
+  const id = crypto.randomUUID();
   enqueue({
     type: 'put',
     item: {
-      id: crypto.randomUUID(), listId, name: entry.name.slice(0, 80), category: entry.category,
+      id, listId, name: entry.name.slice(0, 80), category: entry.category,
       catalogKey: entry.image, quantity: '', note: '', urgent: false, offer: false, optional: false,
       addedBy: state.session.userId, addedAt: new Date().toISOString(),
     },
   });
+  return id;
 }
 export const change = (item) => enqueue({ type: 'put', item });
 export const remove = (item) => enqueue({ type: 'delete', itemId: item.id });
+export const setMissing = (item, missing) =>
+  enqueue({ type: 'missing', itemId: item.id, missing, by: state.session.userId, at: new Date().toISOString() });
 export const setBought = (item, bought) =>
   enqueue({ type: 'bought', itemId: item.id, bought, by: state.session.userId, at: new Date().toISOString() });
 
 function send(op) {
   if (op.type === 'bought') return api('POST', `/api/items/${op.itemId}/bought`, { bought: op.bought });
+  if (op.type === 'missing') return api('POST', `/api/items/${op.itemId}/missing`, { missing: op.missing });
   if (op.type === 'delete') return api('DELETE', `/api/items/${op.itemId}`);
   const { id, listId, name, category, catalogKey, quantity, note, urgent, offer, optional } = op.item;
   return api('PUT', `/api/lists/${listId}/items/${id}`,
@@ -223,6 +229,13 @@ async function receive(event) {
     case 'group_removed': return server((s) => withoutGroup(s, event.groupId));
     // Neue Mitglieder oder eine neue Gruppe bringen Listen und Artikel mit.
     case 'group': return load();
+    case 'plan': return server((s) => ({
+      ...s,
+      plans: [
+        ...(s.plans ?? []).filter((x) => x.userId !== event.userId),
+        ...(event.at ? [{ userId: event.userId, listId: event.listId, at: event.at }] : []),
+      ],
+    }));
     case 'shopping': return server((s) => ({
       ...s,
       shopping: [

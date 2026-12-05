@@ -160,4 +160,22 @@ describe('Regeln der Web-App', () => {
     assert.equal(L.dateTime(at.toISOString()), '05.12.2026 18:05');
     assert.equal(L.moment(at.toISOString(), at), '18:05');
   });
+
+  it('merkt «nicht gefunden» bis zum Kauf und kennt Ankündigungen und Verlauf', () => {
+    const base = { ...L.emptySnapshot(), lists: [{ id: 'l', name: 'Einkauf' }], items: [{ id: 'i', listId: 'l', name: 'Rüebli' }] };
+    const missing = L.applyOp(base, { type: 'missing', itemId: 'i', missing: true, by: 'anna', at: '2026-12-05T10:00:00Z' });
+    assert.equal(missing.items[0].missingBy, 'anna');
+    const edited = L.applyOp(missing, { type: 'put', item: { id: 'i', listId: 'l', name: 'Rüebli', quantity: '1 kg' } });
+    assert.equal(edited.items[0].missingBy, 'anna');
+    const bought = L.applyOp(edited, { type: 'bought', itemId: 'i', bought: true, by: 'ben', at: '2026-12-05T10:05:00Z' });
+    assert.equal(bought.items[0].missingAt, null);
+    assert.deepEqual(L.historyDays(bought.items, 'ruebli').map(([day]: any) => day), ['05.12.2026']);
+
+    const planned = { plans: [{ userId: 'anna', listId: 'l', at: '2026-12-05T16:30:00Z' }] };
+    assert.equal(L.plans(planned, 'l', new Date('2026-12-05T17:29:00Z')).length, 1);
+    assert.equal(L.plans(planned, 'l', new Date('2026-12-05T17:31:00Z')).length, 0);
+    const now = new Date(2026, 11, 5, 18, 0);
+    assert.equal(L.planWords(L.nextTime('19:15', now).toISOString(), now), 'um 19:15');
+    assert.equal(L.planWords(L.nextTime('08:00', now).toISOString(), now), 'morgen um 08:00');
+  });
 });

@@ -6,6 +6,7 @@ import { groupView, settingsView } from './gruppen.js';
 import { listView } from './liste.js';
 import { prepare } from './meldungen.js';
 import * as store from './store.js';
+import { historyView } from './verlauf.js';
 
 const root = document.getElementById('app');
 let update = () => {};
@@ -32,8 +33,10 @@ function show() {
     anmelden: () => joinView(root, { onJoined: () => go(''), onCancel: signedIn ? () => go('') : undefined }),
     beitreten: () => joinView(root, { onJoined: () => go(''), onCancel: () => go('') }),
     artikel: () => addView(root, go),
+    schreiben: () => addView(root, go, { write: true }),
     gruppen: () => groupView(root, go, { join: () => go('beitreten') }),
     einstellungen: () => settingsView(root, go),
+    verlauf: () => historyView(root, go),
     liste: () => listView(root, go),
   };
   update = (views[next] ?? views.liste)();

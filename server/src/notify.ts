@@ -2,7 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Message, Push } from './push.ts';
 
-export const KINDS = ['shopping', 'urgent', 'added', 'done'] as const;
+export const KINDS = ['shopping', 'urgent', 'added', 'done', 'missing'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Neue Artikel werden gesammelt: nach dieser Pause, spätestens nach der Höchstdauer. */
@@ -10,6 +10,16 @@ const QUIET_MS = 2 * 60_000;
 const LONGEST_MS = 5 * 60_000;
 /** «Ist am Poschte» höchstens so oft je Person und Liste, auch wenn jemand aus- und einschaltet. */
 const REPEAT_MS = 30 * 60_000;
+/** Uhrzeiten in Meldungen: der Server schreibt den Text, also braucht er eine Zeitzone. */
+const ZONE = 'Europe/Zurich';
+const day = new Intl.DateTimeFormat('de-CH', { timeZone: ZONE, day: '2-digit', month: '2-digit', year: 'numeric' });
+const clock = new Intl.DateTimeFormat('de-CH', { timeZone: ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** «um 17:30», am nächsten Tag «morgen um 08:00». */
+export function when(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  return `${day.format(at) === day.format(now) ? '' : 'morgen '}um ${clock.format(at)}`;
+}
 
 type Row = Record<string, any>;
 
@@ -19,6 +29,8 @@ export interface Notifier {
   done(userId: string, list: Row, since: string): void;
   urgent(userId: string, list: Row, itemId: string): void;
   added(userId: string, list: Row, itemId: string): void;
+  missing(userId: string, list: Row, itemId: string): void;
+  plan(userId: string, list: Row, at: string): void;
   /** Wartet auf alles, was gerade unterwegs ist. Gesammeltes geht vorher raus. */
   flush(): Promise<void>;
   close(): void;
@@ -35,7 +47,7 @@ export function createNotifier(db: DatabaseSync, push: Push, quietMs = QUIET_MS)
 
   /** Geräte der anderen in der Gruppe, die diese Art haben wollen. Private Listen melden nie. */
   const targets = (list: Row, actor: string, kind: Kind) => db.prepare(
-    `SELECT p.device_id, p.kind, p.target, p.shopping, p.urgent, p.added, p.done FROM push p
+    `SELECT p.device_id, p.kind, p.target, p.shopping, p.urgent, p.added, p.done, p.missing FROM push p
      JOIN devices d ON d.id = p.device_id JOIN memberships m ON m.user_id = d.user_id
      WHERE m.group_id = ? AND d.user_id != ? AND p.${kind} = 1`,
   ).all(list.group_id, actor) as Row[];
@@ -108,6 +120,18 @@ export function createNotifier(db: DatabaseSync, push: Push, quietMs = QUIET_MS)
       if (!list.group_id || !item) return;
       emit('urgent', userId, list, `Dringend: ${label(item)}`,
         `Von ${user(userId)?.name} auf «${list.name}» gesetzt`, `urgent-${itemId}`);
+    },
+    missing(userId, list, itemId) {
+      const item = openItem(itemId);
+      if (!list.group_id || !item) return;
+      emit('missing', userId, list, `Nicht gefunden: ${label(item)}`,
+        `${user(userId)?.name} hat das nicht bekommen («${list.name}»)`, `missing-${itemId}`);
+    },
+    // Dieselbe Auswahl wie «ist am Poschte», damit es dafür nur einen Schalter gibt.
+    plan(userId, list, at) {
+      if (!list.group_id) return;
+      emit('shopping', userId, list, `${user(userId)?.name} geht ${when(at)} poschte`,
+        `${list.name}. Fehlt noch etwas?`, `shopping-${userId}`);
     },
     added(userId, list, itemId) {
       if (!list.group_id) return;

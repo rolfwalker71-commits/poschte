@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 17:30
+Stand: 05.12.2026 17:32
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -25,7 +25,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   mit Platzhalter, Avatarwahl; `fehlende` gegen lokalen Server.
   **Veröffentlicht** am 05.12.2026 als `app-0.1.1-2026120502` (APK + icon.png, Commit 696af88, Server-Image gebaut).
 
-- **Android 0.1.2 (2026120503): fertig, nicht committet, nicht veröffentlicht.** Kein Server-Update nötig.
+- **Android 0.1.2 (2026120503):** veröffentlicht am 05.12.2026 als `app-0.1.2-2026120503` (APK + icon.png, Commit ebf82bf). Kein Server-Update nötig.
   - Neues App-Icon «Poschtiwägeli» (`scripts/app-icon.py`; das alte war zu nah an Bring!), Logo im App-Kopf.
   - Mehr Farbe nach `mockups/05-farbe.png`: Kopf mit Markise (`ui/Header.kt`), Farben je Gang (`core/Aisle.kt`),
     Fortschrittskarte, Leerzustand, vier Kacheln nebeneinander, Name neben jedem Avatar, Schrift Fredoka (SIL OFL).
@@ -34,8 +34,9 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
     Leerzustand, Dunkelmodus, Schrift, beide Widgets (platzieren, abhaken, zurücksetzen, Plus-Knopf, hinzufügen; Stand
     auf dem lokalen Server nachgesehen). Danach noch der Widget-Hintergrund im Dunkelmodus korrigiert (nur im
     Debug-Build angesehen).
+  - Fertiger Release-Build: Start und erste Onboarding-Seite mit neuem Kopf angesehen.
   - **Nicht geprüft:** Listenauswahl beim Widget mit mehreren Listen, Offline-Nachsenden aus dem Widget, neuer Kopf bei
-    Anmeldung und Onboarding, Listenansicht (ohne Kacheln), echte Handys.
+    der Anmeldung, Listenansicht (ohne Kacheln), echte Handys.
 
 ## Offene Punkte
 - **Proxmox aktualisieren** (`docker compose pull && docker compose up -d`), sonst lehnt der alte Server die Avatarwahl ab.
@@ -50,7 +51,6 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
 ## Nächste Schritte
-1. 0.1.2 nach Rolfs Ja committen, pushen und `sh android/scripts/release.sh`.
-2. Proxmox (Stand 0.1.1) und die Handys aktualisieren, Update-Mechanismus dabei prüfen.
-3. PWA (je nach Entscheid), danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das
+1. Proxmox (Stand 0.1.1) und die Handys (0.1.2) aktualisieren, Update-Mechanismus dabei prüfen.
+2. PWA (je nach Entscheid), danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das
    zulässt), eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push, Wear OS.

@@ -5,8 +5,20 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.ShoppingBasket
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import ch.rolfwalker.poschte.core.Aisle
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,24 +27,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -45,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,42 +93,55 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
     val own = query.trim().replaceFirstChar { it.uppercase() }.take(80)
     val isNew = own.isNotEmpty() && Catalog.exact(own) == null && recent.none { it.name.equals(own, true) }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
-            OutlinedTextField(
-                query, { query = it.take(80) }, Modifier.weight(1f).padding(end = 8.dp),
-                placeholder = { Text("Artikel suchen") }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
-                trailingIcon = {
-                    IconButton(onClick = {
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-CH")
-                        runCatching { speech.launch(intent) }.onFailure { store.message.value = "Keine Spracheingabe verfügbar." }
-                    }) { Icon(Icons.Filled.Mic, "Spracheingabe") }
-                },
-            )
-        }
+    Column(Modifier.fillMaxSize()) {
+        Header(
+            onBack = onDone,
+            below = {
+                TextField(
+                    query, { query = it.take(80) }, Modifier.fillMaxWidth().padding(end = 10.dp, top = 4.dp),
+                    placeholder = { Text("Artikel suchen") }, singleLine = true, shape = RoundedCornerShape(50),
+                    colors = TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "de-CH")
+                            runCatching { speech.launch(intent) }.onFailure { store.message.value = "Keine Spracheingabe verfügbar." }
+                        }) { Icon(Icons.Filled.Mic, "Spracheingabe") }
+                    },
+                )
+            },
+        )
+        Column(Modifier.weight(1f).belowHeader()) {
         if (query.isBlank()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = category == null, onClick = { category = null }, label = { Text("Alle") })
-                Catalog.categories.dropLast(1).forEach {
-                    FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) })
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AisleButton("Alle", "", MaterialTheme.colorScheme.surfaceContainerHighest, category == null) { category = null }
+                Aisle.all.forEach {
+                    AisleButton(it.label, it.image, aisleColor(it.category), category == it.category) { category = it.category }
                 }
             }
         }
         LazyVerticalGrid(
-            GridCells.Adaptive(108.dp),
+            GridCells.Adaptive(tileWidth),
             Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(tileGap),
+            verticalArrangement = Arrangement.spacedBy(tileGap),
         ) {
             fun heading(title: String) = item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                // Only the aisles have a colour.
+                if (title in Catalog.categories) AisleHeading(title) else Text(title, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 8.dp))
             }
             fun tiles(prefix: String, entries: List<Entry>) = items(entries, key = { "$prefix:${it.category}:${it.name}" }) { entry ->
-                Choice(entry, chosen.any { it.name.equals(entry.name, true) }, entry.name.lowercase() in onList) { toggle(entry) }
+                val here = entry.name.lowercase() in onList
+                ItemTile(
+                    entry.name, entry.category, entry.image, info = if (here) "✓ dabei" else "",
+                    chosen = chosen.any { it.name.equals(entry.name, true) }, enabled = !here, onClick = { toggle(entry) },
+                )
             }
             if (isNew) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -156,26 +175,32 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
                     chosen.forEach { store.add(list.id, it.name, it.category, it.image) }
                     onDone()
                 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).height(54.dp),
-            ) { Text(if (chosen.size == 1) "1 Artikel hinzufügen" else "${chosen.size} Artikel hinzufügen") }
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Brand.carrot, contentColor = Color.White),
+            ) { Text(if (chosen.size == 1) "1 Artikel hinzufügen" else "${chosen.size} Artikel hinzufügen", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+        }
         }
     }
 }
 
+/** A category as a picture in its colour; the same colour as its tiles. */
 @Composable
-private fun Choice(entry: Entry, chosen: Boolean, onList: Boolean, onClick: () -> Unit) {
-    Surface(
-        color = if (chosen) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.secondary) else null,
+private fun AisleButton(label: String, image: String, colour: Color, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.width(60.dp).clip(RoundedCornerShape(18.dp)).selectable(selected, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier.clickable(enabled = !onList, onClick = onClick).fillMaxWidth().heightIn(min = 116.dp).padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Box(
+            Modifier.size(54.dp).background(colour, RoundedCornerShape(18.dp))
+                .border(3.dp, if (selected) Brand.carrot else Color.Transparent, RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center,
         ) {
-            ItemImage(entry.name, entry.image, 60.dp)
-            Text(entry.name, Modifier.padding(top = 4.dp), style = tileName, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (onList) Text("✓ auf der Liste", fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary)
+            if (image.isEmpty()) {
+                Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(28.dp))
+            } else {
+                Box(Modifier.background(Color.White, RoundedCornerShape(13.dp)).padding(2.dp)) { ItemImage(label, image, 38.dp) }
+            }
         }
+        Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

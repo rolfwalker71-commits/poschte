@@ -1,0 +1,11 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp" android:minHeight="110dp"
+    android:minResizeWidth="180dp" android:minResizeHeight="110dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:description="@string/widget_frequent_description"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:configure="ch.rolfwalker.poschte.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable" />

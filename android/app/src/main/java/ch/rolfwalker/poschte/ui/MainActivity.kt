@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,11 +28,25 @@ private enum class Page { LIST, ADD, GROUP, SETTINGS, JOIN }
 
 class MainActivity : ComponentActivity() {
     private val link = mutableStateOf<String?>(null)
+    /** Asked for by a widget: the list to show, and whether to open the item picker. */
+    private val wanted = mutableStateOf<Pair<String?, Boolean>?>(null)
+
+    companion object {
+        const val EXTRA_LIST = "list"
+        const val EXTRA_ADD = "add"
+    }
+
+    private fun read(intent: Intent) {
+        if (intent.hasExtra(EXTRA_ADD)) wanted.value = intent.getStringExtra(EXTRA_LIST) to intent.getBooleanExtra(EXTRA_ADD, false)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        if (savedInstanceState == null) link.value = intent?.dataString
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        if (savedInstanceState == null) {
+            link.value = intent?.dataString
+            intent?.let(::read)
+        }
         val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
         setContent {
             PoschteTheme {
@@ -42,6 +58,14 @@ class MainActivity : ComponentActivity() {
                     val select: (String) -> Unit = {
                         listId = it
                         prefs.edit().putString("list", it).apply()
+                    }
+                    LaunchedEffect(wanted.value) {
+                        val (id, add) = wanted.value ?: return@LaunchedEffect
+                        if (account != null) {
+                            id?.let(select)
+                            page = if (add) Page.ADD else Page.LIST
+                        }
+                        wanted.value = null
                     }
                     fun done() {
                         prefs.edit().putBoolean("onboarded", true).apply()
@@ -100,5 +124,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         link.value = intent.dataString
+        read(intent)
     }
 }

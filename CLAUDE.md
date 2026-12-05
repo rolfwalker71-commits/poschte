@@ -17,6 +17,9 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 - Code-Kommentare und Commits für Android auf Englisch, Oberfläche Deutsch.
 - Test: Debug-Build erlaubt http nur zu `10.0.2.2` (lokaler Server mit `PUBLIC_URL=http://10.0.2.2:5299`). Keine Testkonten auf dem Produktivserver.
 - Vor einem Release den verkleinerten Release-Build im Emulator prüfen. Vorhandene AVDs nur mit `-read-only` starten.
+- App-Icon (Poschtiwägeli, bewusst keine Einkaufstasche: zu nah an Bring!): `python3 scripts/app-icon.py`, nicht von Hand ändern.
+- Gestaltung (Vorlage `mockups/05-farbe.png`): `ui/Header.kt` Kopf mit Markise, `core/Aisle.kt` Farbe und Bild je Gang (App und Widgets), neben jedem Avatar steht der Name. Titelschrift Fredoka (`res/font/`, Lizenz in `assets/lizenzen/`).
+- `widget/` Glance-Widgets; Schreiben läuft über die Warteschlange im `Store`. R8: Keep-Regel für `ActionCallback` nicht entfernen.
 
 ## Grenzen
 - Repo ist **öffentlich**: keine Schlüssel, Keystores, Firebase-Dateien.

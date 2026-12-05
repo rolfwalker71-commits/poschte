@@ -1,8 +1,10 @@
 package ch.rolfwalker.poschte
 
+import ch.rolfwalker.poschte.core.Aisle
 import ch.rolfwalker.poschte.core.Api
 import ch.rolfwalker.poschte.core.Cache
 import ch.rolfwalker.poschte.core.Catalog
+import ch.rolfwalker.poschte.core.Frequent
 import ch.rolfwalker.poschte.core.Item
 import ch.rolfwalker.poschte.core.JoinLink
 import ch.rolfwalker.poschte.core.Op
@@ -67,5 +69,30 @@ class LogicTest {
             {"name":"poschte-0.2.0-2026120601.apk","browser_download_url":"https://github.com/x/a.apk","size":5}]}"""
         assertEquals(2026120601L, parseRelease(json)?.code)
         assertNull(parseRelease("""{"assets":[]}"""))
+    }
+
+    @Test fun oftenNeededCountsPurchasesAndFillsUp() {
+        fun item(id: String, name: String, boughtAt: String?) =
+            Item(id = id, listId = "l", name = name, boughtAt = boughtAt)
+        val data = Snapshot(
+            items = listOf(
+                item("1", "Hefe", "2026-12-01T10:00:00Z"),
+                item("2", "Zwetschgen", "2026-12-01T10:00:00Z"),
+                item("3", "zwetschgen", "2026-12-02T10:00:00Z"),
+                item("4", "Milch", null),
+            ),
+        )
+        val often = Frequent.of(data, "l", 4)
+        assertEquals(listOf("zwetschgen", "Hefe", "Milch", "Brot"), often.map { it.entry.name })
+        assertEquals(listOf(false, false, true, false), often.map { it.onList })
+    }
+
+    @Test fun everyBasicIsInTheCatalog() {
+        assertEquals(emptyList<String>(), Frequent.basics.filter { Catalog.exact(it) == null })
+    }
+
+    @Test fun everyCategoryHasItsColourAndPicture() {
+        assertEquals(Catalog.categories.dropLast(1), Aisle.all.map { it.category })
+        assertEquals(emptyList<String>(), Aisle.all.map { it.image }.filterNot { File("src/main/assets/artikel/$it.webp").exists() })
     }
 }

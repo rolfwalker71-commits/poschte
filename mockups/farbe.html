@@ -1,0 +1,117 @@
+<!doctype html><meta charset='utf-8'><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Roboto,Helvetica,sans-serif;color:#2E1A47;background:#E9E4EE;width:1760px;padding:30px 24px}
+.row4{display:flex;gap:32px}
+figure{width:404px}
+figcaption{font-size:17px;line-height:1.45;margin-top:16px;padding:0 6px}
+figcaption b{display:block;font-size:20px;margin-bottom:4px}
+.phone{width:404px;height:858px;border:7px solid #17101F;border-radius:48px;overflow:hidden;background:#FFF9EF;position:relative}
+.head{background:#3A2A45;color:#fff;padding:0 18px 10px}
+.status{display:flex;justify-content:space-between;font-size:12px;padding:10px 8px 8px;opacity:.85}
+.brand{display:flex;align-items:center;gap:10px;height:46px}
+.logo{width:42px;height:42px;border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.word{font-family:'Arial Rounded MT Bold',sans-serif;font-size:25px}
+.word i{font-style:normal;color:#F4701B}
+.right{margin-left:auto;display:flex;align-items:center}
+.right .av{margin-left:-8px;border:2px solid #3A2A45}
+.av{border-radius:50%}
+.plate img,.cat div img{border-radius:12px}
+.cat div{background-clip:border-box}
+.gear{font-size:22px;margin-left:12px}
+.title{font-family:'Arial Rounded MT Bold',sans-serif;font-size:31px;margin-top:8px}
+/* the market stall awning: the one decoration that repeats on every screen */
+.awning{height:22px;background:radial-gradient(circle at 22px 0,#F4701B 21px,transparent 22px) 0 0/88px 22px repeat-x,
+  radial-gradient(circle at 22px 0,#FFD84D 21px,transparent 22px) 44px 0/88px 22px repeat-x}
+.chips{display:flex;gap:8px;padding:8px 14px;white-space:nowrap;overflow:hidden}
+.chip{border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600;background:#EFE6F6}
+.chip.on{background:#F4701B;color:#fff}
+.progress{margin:2px 14px 4px;background:#fff;border-radius:20px;padding:12px 16px 16px}
+.progress .row{display:flex;justify-content:space-between;font-size:13px;align-items:baseline}
+.progress .row b{font-size:18px}
+.bar{height:12px;border-radius:6px;background:#EFE6F6;margin-top:16px;position:relative}
+.fill{height:12px;border-radius:6px;background:#1F7A50}
+.bar img{position:absolute;top:-12px;width:34px;height:34px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 14px}
+.tile{border-radius:18px;min-height:104px;display:flex;flex-direction:column;align-items:center;padding:7px 2px;position:relative}
+.plate{width:58px;height:58px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center}
+.tile span{font-size:12px;font-weight:700;margin-top:5px;text-align:center}
+.tile small{font-size:11px;opacity:.7}
+.flag{position:absolute;top:5px;right:7px;width:19px;height:19px;border-radius:50%;background:#E2432F;color:#fff;font-size:13px;text-align:center;line-height:19px}
+.receipt{position:absolute;left:0;right:0;bottom:74px;background:#fff;border-radius:24px 24px 0 0;padding:12px 18px;font-size:14px}
+.receipt div{display:flex;align-items:center;gap:8px;margin-top:7px;color:#6B6478}
+.receipt em{margin-left:auto;font-style:normal;font-weight:600;color:#2E1A47}
+.button{position:absolute;left:16px;right:16px;bottom:14px;height:52px;border-radius:26px;background:#F4701B;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(244,112,27,.35)}
+.slim{padding-bottom:14px}
+.search{display:flex;align-items:center;gap:10px;font-size:20px}
+.search div{flex:1;background:#fff;color:#6B6478;border-radius:26px;padding:14px 18px;font-size:16px}
+.cats{display:flex;justify-content:space-between;padding:6px 14px 2px}
+.cat{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;gap:4px}
+.cat div{width:54px;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;border:3px solid transparent}
+.cat p{width:42px;height:42px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center}
+.cat.on div{border-color:#F4701B}
+.aisle{font-weight:800;font-size:15px;padding:10px 18px 2px;display:flex;align-items:center;gap:8px}
+.aisle span{width:14px;height:14px;border-radius:5px;display:inline-block;filter:saturate(1.7) brightness(.85)}
+.done{text-align:center;padding:4px 18px}
+.done img{width:100%;border-radius:26px;height:236px;object-fit:cover}
+.done h3{font-family:'Arial Rounded MT Bold',sans-serif;font-size:25px;margin-top:12px}
+.done p{font-size:14px;color:#6B6478;margin-top:4px}
+.quick{padding-top:16px}.quick>b{padding:0 18px;font-size:15px}
+.card{margin:8px 14px;background:#fff;border-radius:20px;padding:12px 16px;overflow:hidden}
+.card.art{padding:0;height:150px}.card.art img{width:100%;height:150px;object-fit:cover}
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.cardhead b{font-size:19px}.cardhead span{font-size:13px;color:#6B6478}
+.member{display:flex;align-items:center;gap:12px;padding:5px 0}
+.member b{display:block;font-size:15px}.member small{font-size:12px;color:#6B6478}
+</style><div class='row4'><figure><div class='phone'><div class="head">
+  <div class="status"><span>18:30</span><span>●●● ▮</span></div>
+  <div class="brand"><img class="logo" src="bilder/icon.png"><div class="word">Poschte<i>!</i></div><div class="right"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:34px;height:34px"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:34px;height:34px"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:34px;height:34px"><span class="gear">⚙</span></div></div>
+  <div class="title">Familie</div>
+</div><div class="awning"></div>
+<div class="chips"><span class="chip on">Wocheneinkauf</span><span class="chip">Baumarkt</span><span class="chip">Fest am Samstag</span></div>
+<div class="progress">
+  <div class="row"><b>7 noch zu holen</b><span>3 von 10 im Wägeli</span></div>
+  <div class="bar"><div class="fill" style="width:30%"></div><img src="bilder/icon.png" style="left:calc(30% - 17px)"></div>
+</div>
+<div class="grid">
+  <div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/ruebli.webp" style="width:50px;height:50px"></div><span>Rüebli</span><small>1 kg</small></div>
+  <div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/banane.webp" style="width:50px;height:50px"></div><span>Bananen</span></div>
+  <div class="tile" style="background:#D6F0C8"><b class="flag">!</b><div class="plate"><img src="../android/app/src/main/assets/artikel/tomate.webp" style="width:50px;height:50px"></div><span>Tomaten</span></div>
+  <div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/gurke.webp" style="width:50px;height:50px"></div><span>Gurke</span></div>
+  <div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:50px;height:50px"></div><span>Brot</span><small>dunkel</small></div>
+  <div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/milch.webp" style="width:50px;height:50px"></div><span>Milch</span><small>2 l</small></div>
+  <div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/eier.webp" style="width:50px;height:50px"></div><span>Eier</span><small>6</small></div>
+</div>
+<div class="receipt"><b>Gerade gekauft</b>
+  <div><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:24px;height:24px"><s>Butter</s><em>18:12</em></div>
+  <div><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:24px;height:24px"><s>Zopf</s><em>18:09</em></div>
+</div>
+<div class="button">＋ Artikel hinzufügen</div></div><figcaption><b>Liste</b>Kopf in Aubergine mit Logo und Schriftzug, darunter eine Markise wie am Marktstand. Das Wägeli zeigt den Fortschritt. Jede Abteilung hat ihre Kachelfarbe.</figcaption></figure><figure><div class='phone'><div class="head slim"><div class="status"><span>18:31</span><span>●●● ▮</span></div>
+  <div class="search"><span>←</span><div>Artikel suchen</div><span>🎤</span></div></div><div class="awning"></div>
+<div class="cats"><div class="cat on"><div style="background:#D6F0C8"><p><img src="../android/app/src/main/assets/artikel/apfel.webp" style="width:38px;height:38px"></p></div>Gemüse</div><div class="cat"><div style="background:#FFE2B8"><p><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:38px;height:38px"></p></div>Brot</div><div class="cat"><div style="background:#D3E9FB"><p><img src="../android/app/src/main/assets/artikel/milch.webp" style="width:38px;height:38px"></p></div>Milch</div><div class="cat"><div style="background:#FFD6CF"><p><img src="../android/app/src/main/assets/artikel/poulet.webp" style="width:38px;height:38px"></p></div>Fleisch</div><div class="cat"><div style="background:#FFEFA6"><p><img src="../android/app/src/main/assets/artikel/spaghetti.webp" style="width:38px;height:38px"></p></div>Vorrat</div><div class="cat"><div style="background:#F6D9EE"><p><img src="../android/app/src/main/assets/artikel/schoggi.webp" style="width:38px;height:38px"></p></div>Süsses</div></div>
+<div class="aisle"><span style="background:#D6F0C8"></span>Früchte und Gemüse</div><div class="grid"><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/ruebli.webp" style="width:50px;height:50px"></div><span>Rüebli</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/apfel.webp" style="width:50px;height:50px"></div><span>Äpfel</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/banane.webp" style="width:50px;height:50px"></div><span>Bananen</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/tomate.webp" style="width:50px;height:50px"></div><span>Tomaten</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/gurke.webp" style="width:50px;height:50px"></div><span>Gurke</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/zwiebeln.webp" style="width:50px;height:50px"></div><span>Zwiebeln</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/broccoli.webp" style="width:50px;height:50px"></div><span>Broccoli</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/lauch.webp" style="width:50px;height:50px"></div><span>Lauch</span></div></div><div class="aisle"><span style="background:#FFE2B8"></span>Brot und Backwaren</div><div class="grid"><div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:50px;height:50px"></div><span>Brot</span></div><div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/zopf.webp" style="width:50px;height:50px"></div><span>Zopf</span></div><div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/gipfeli.webp" style="width:50px;height:50px"></div><span>Gipfeli</span></div><div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/ruchbrot.webp" style="width:50px;height:50px"></div><span>Ruchbrot</span></div></div><div class="button">3 Artikel hinzufügen</div></div><figcaption><b>Artikelwahl</b>Runde Kategorie-Knöpfe mit Bild statt grauer Chips. Dieselben Farben wie auf der Liste, damit man die Abteilung auf einen Blick erkennt.</figcaption></figure><figure><div class='phone'><div class="head">
+  <div class="status"><span>18:30</span><span>●●● ▮</span></div>
+  <div class="brand"><img class="logo" src="bilder/icon.png"><div class="word">Poschte<i>!</i></div><div class="right"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:34px;height:34px"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:34px;height:34px"><span class="gear">⚙</span></div></div>
+  <div class="title">Familie</div>
+</div><div class="awning"></div>
+<div class="chips"><span class="chip on">Wocheneinkauf</span><span class="chip">Baumarkt</span></div>
+<div class="done">
+  <img src="../android/app/src/main/res/drawable-nodpi/art_laden.jpg">
+  <h3>Alles im Wägeli!</h3>
+  <p>Nichts mehr zu holen. Was fehlt als Nächstes?</p>
+</div>
+<div class="quick"><b>Oft gebraucht</b><div class="grid">
+  <div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/milch.webp" style="width:50px;height:50px"></div><span>Milch</span></div><div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:50px;height:50px"></div><span>Brot</span></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/eier.webp" style="width:50px;height:50px"></div><span>Eier</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/banane.webp" style="width:50px;height:50px"></div><span>Bananen</span></div>
+</div></div>
+<div class="button">＋ Artikel hinzufügen</div></div><figcaption><b>Alles erledigt</b>Statt einer leeren Seite: Illustration und die oft gebrauchten Artikel zum direkten Antippen.</figcaption></figure><figure><div class='phone'><div class="head">
+  <div class="status"><span>18:30</span><span>●●● ▮</span></div>
+  <div class="brand"><img class="logo" src="bilder/icon.png"><div class="word">Poschte<i>!</i></div><div class="right"><span class="gear">←</span></div></div>
+  <div class="title">Deine Gruppen</div>
+</div><div class="awning"></div>
+<div class="card art"><img src="../android/app/src/main/res/drawable-nodpi/art_gruppe.jpg"></div>
+<div class="card" style="border-top:7px solid #F4701B"><div class="cardhead"><b>Familie</b><span>3 Personen</span></div>
+  <div class="member"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:46px;height:46px"><div><b>Anna</b><small>du, Gruppe erstellt</small></div></div><div class="member"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:46px;height:46px"><div><b>Peter</b><small>ist gerade im Laden</small></div></div><div class="member"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:46px;height:46px"><div><b>Lea</b><small>dabei seit 28.11.2026</small></div></div>
+</div>
+<div class="card" style="border-top:7px solid #1F7A50"><div class="cardhead"><b>Ferienhaus</b><span>2 Personen</span></div>
+  <div class="member"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:46px;height:46px"><div><b>Anna</b><small>du, Gruppe erstellt</small></div></div><div class="member"><img class="av" src="../android/app/src/main/assets/avatare/m4.webp" style="width:46px;height:46px"><div><b>Marco</b><small>dabei seit 02.12.2026</small></div></div>
+</div>
+<div class="button">Jemanden einladen (QR-Code)</div></div><figcaption><b>Gruppen</b>Illustration oben, jede Gruppe als Karte mit eigener Farbe, Avatare gross und mit Status.</figcaption></figure></div>

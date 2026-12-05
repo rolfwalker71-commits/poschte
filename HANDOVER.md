@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 16:55
+Stand: 05.12.2026 17:30
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -25,6 +25,18 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   mit Platzhalter, Avatarwahl; `fehlende` gegen lokalen Server.
   **Veröffentlicht** am 05.12.2026 als `app-0.1.1-2026120502` (APK + icon.png, Commit 696af88, Server-Image gebaut).
 
+- **Android 0.1.2 (2026120503): fertig, nicht committet, nicht veröffentlicht.** Kein Server-Update nötig.
+  - Neues App-Icon «Poschtiwägeli» (`scripts/app-icon.py`; das alte war zu nah an Bring!), Logo im App-Kopf.
+  - Mehr Farbe nach `mockups/05-farbe.png`: Kopf mit Markise (`ui/Header.kt`), Farben je Gang (`core/Aisle.kt`),
+    Fortschrittskarte, Leerzustand, vier Kacheln nebeneinander, Name neben jedem Avatar, Schrift Fredoka (SIL OFL).
+  - Widgets «Liste» und «Häufig gebraucht» (`widget/`, Glance, Abgleich alle 15 Minuten per WorkManager).
+  - **Geprüft:** Unit-Tests; im verkleinerten Release-Build im Emulator Liste, Artikelwahl, Gruppen, Einstellungen,
+    Leerzustand, Dunkelmodus, Schrift, beide Widgets (platzieren, abhaken, zurücksetzen, Plus-Knopf, hinzufügen; Stand
+    auf dem lokalen Server nachgesehen). Danach noch der Widget-Hintergrund im Dunkelmodus korrigiert (nur im
+    Debug-Build angesehen).
+  - **Nicht geprüft:** Listenauswahl beim Widget mit mehreren Listen, Offline-Nachsenden aus dem Widget, neuer Kopf bei
+    Anmeldung und Onboarding, Listenansicht (ohne Kacheln), echte Handys.
+
 ## Offene Punkte
 - **Proxmox aktualisieren** (`docker compose pull && docker compose up -d`), sonst lehnt der alte Server die Avatarwahl ab.
   Keine neuen Einträge in docker-compose.yml oder .env.
@@ -37,17 +49,8 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Ohne Bild bzw. nicht im Katalog: Rosé, Champagner, Aperitif/Spritz, Grappa, Kirsch, Tequila, Cognac, Tonic, Panaché.
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
-## Ideen für Widgets (Android 0.1.2, Vorschlag, noch nicht bestätigt)
-1. **Liste** (Grösse wählbar): offene Artikel einer gewählten Liste, Antippen = gekauft, Plus-Knopf zur Artikelwahl.
-2. **Häufig gebraucht:** 4 bis 8 Kacheln mit Bild, ein Tipp setzt den Artikel auf die Liste («Milch ist leer»).
-3. **Schnell erfassen** (klein): Suche oder Mikrofon direkt öffnen.
-4. **Aussenbildschirm Flip:** kompakte Liste; ob das mit Samsungs Vorgaben geht, zuerst auf dem Gerät klären.
-- Grenze ohne Push: Änderungen anderer erscheinen im Widget verzögert (Abgleich frühestens alle 15 Minuten oder beim
-  Öffnen der App). Eigene Tipps wirken sofort und laufen offline über die vorhandene Warteschlange.
-- Empfehlung für 0.1.2: 1 und 2.
-
 ## Nächste Schritte
-0. Neues App-Icon: das heutige ist zu nah an Bring! (Vorschläge in Arbeit).
-1. Proxmox und die Handys auf 0.1.1 bringen, Update-Mechanismus dabei prüfen.
-2. Android 0.1.2: Widgets.
-3. PWA (je nach Entscheid), danach Extras: eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push.
+1. 0.1.2 nach Rolfs Ja committen, pushen und `sh android/scripts/release.sh`.
+2. Proxmox (Stand 0.1.1) und die Handys aktualisieren, Update-Mechanismus dabei prüfen.
+3. PWA (je nach Entscheid), danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das
+   zulässt), eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push, Wear OS.

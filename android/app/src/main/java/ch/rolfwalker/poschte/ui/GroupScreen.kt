@@ -3,6 +3,15 @@ package ch.rolfwalker.poschte.ui
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.sp
+import ch.rolfwalker.poschte.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
@@ -15,17 +24,11 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -110,46 +113,73 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
     var pickAvatar by remember { mutableStateOf(false) }
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
-            Text("Gruppen und Listen", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-        }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val stripes = listOf(Brand.carrot, Brand.leaf, Color(0xFF6D4A9A), Color(0xFF2F6F9F))
+
+    Column(Modifier.fillMaxSize()) {
+        Header(title = "Gruppen und Listen", onBack = onBack)
+        Column(
+            Modifier.weight(1f).belowHeader().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            data.groups.forEach { group ->
-                Text(group.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                group.members.forEach { member ->
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
-                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (member.id == me) {
-                                Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Bild wählen") { pickAvatar = true }) {
-                                    Avatar(member.name, member.avatar, 44.dp)
+            Image(
+                painterResource(R.drawable.art_gruppe), null,
+                Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(22.dp)), contentScale = ContentScale.Crop,
+            )
+            data.groups.forEachIndexed { index, group ->
+                Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp)) {
+                    Column {
+                        Box(Modifier.fillMaxWidth().height(7.dp).background(stripes[index % stripes.size]))
+                        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(group.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (group.members.size == 1) "1 Person" else "${group.members.size} Personen",
+                                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            group.members.forEach { member ->
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (member.id == me) {
+                                        Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Bild wählen") { pickAvatar = true }) {
+                                            Avatar(member.name, member.avatar, 46.dp)
+                                        }
+                                    } else {
+                                        Avatar(member.name, member.avatar, 46.dp)
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(member.name, fontWeight = FontWeight.Bold)
+                                        val since = Format.date(member.joinedAt)
+                                        val info = listOfNotNull(
+                                            "du".takeIf { member.id == me },
+                                            "Gruppe erstellt".takeIf { member.id == group.ownerId },
+                                            "ist gerade im Laden".takeIf { data.shopping.any { it.userId == member.id } },
+                                            "dabei seit $since".takeIf {
+                                                since.isNotEmpty() && member.id != group.ownerId && data.shopping.none { it.userId == member.id }
+                                            },
+                                        ).joinToString(", ")
+                                        if (info.isNotEmpty()) Text(info, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    if (member.id == me || group.ownerId == me) {
+                                        TextButton(onClick = { ask = Ask.Remove(group.id, member.id, member.name) }) {
+                                            Text(if (member.id == me) "Austreten" else "Entfernen")
+                                        }
+                                    }
                                 }
-                            } else {
-                                Avatar(member.name, member.avatar, 44.dp)
                             }
-                            Column(Modifier.weight(1f)) {
-                                Text(if (member.id == me) "${member.name} (du)" else member.name, fontWeight = FontWeight.Bold)
-                                if (member.id == group.ownerId) Text("Gruppe erstellt", style = MaterialTheme.typography.bodySmall)
-                            }
-                            if (member.id == me || group.ownerId == me) {
-                                TextButton(onClick = { ask = Ask.Remove(group.id, member.id, member.name) }) {
-                                    Text(if (member.id == me) "Austreten" else "Entfernen")
-                                }
-                            }
+                            ListChips(data.lists.filter { it.groupId == group.id }, list?.id, onSelect) { ask = Ask.NewList(group.id) }
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        store.request("POST", "/api/groups/${group.id}/invites")?.let { invite = Api.json.decodeFromString<Invite>(it) }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = Brand.carrot, contentColor = Color.White),
+                            ) { Text("Jemanden einladen (QR-Code)") }
                         }
                     }
                 }
-                ListChips(data.lists.filter { it.groupId == group.id }, list?.id, onSelect) { ask = Ask.NewList(group.id) }
-                Button(
-                    onClick = {
-                        scope.launch {
-                            store.request("POST", "/api/groups/${group.id}/invites")?.let { invite = Api.json.decodeFromString<Invite>(it) }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Jemanden einladen") }
             }
             Text("Private Listen", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
             Text("Nur du siehst sie.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -208,7 +238,7 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
 @Composable
 private fun ListChips(lists: List<ShopList>, selected: String?, onSelect: (String) -> Unit, onNew: () -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        lists.forEach { FilterChip(selected = it.id == selected, onClick = { onSelect(it.id) }, label = { Text(it.name) }) }
+        lists.forEach { BrandChip(it.id == selected, it.name) { onSelect(it.id) } }
         TextButton(onClick = onNew) { Text("+ Liste") }
     }
 }

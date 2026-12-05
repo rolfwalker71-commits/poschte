@@ -3,21 +3,15 @@ package ch.rolfwalker.poschte.ui
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -65,12 +59,12 @@ fun SettingsScreen(onBack: () -> Unit) {
     var confirmLeave by remember { mutableStateOf(false) }
     val name = cache.server.me?.name.orEmpty()
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
-            Text("Einstellungen", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-        }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize()) {
+        Header(title = "Einstellungen", onBack = onBack)
+        Column(
+            Modifier.weight(1f).belowHeader().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             val avatar = cache.server.me?.avatar.orEmpty()
             Row(
@@ -78,11 +72,11 @@ fun SettingsScreen(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Avatar(name, avatar, 64.dp)
-                Spacer(Modifier.weight(1f))
+                Text(name, Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 TextButton(onClick = { pickAvatar = true }) { Text("Bild wählen") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Dein Name: $name", Modifier.weight(1f))
+                Text("Dein Name", Modifier.weight(1f))
                 TextButton(onClick = { rename = true }) { Text("Ändern") }
             }
             Toggle("Kacheln statt Liste", tiles) {

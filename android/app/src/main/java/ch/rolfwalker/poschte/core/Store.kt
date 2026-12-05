@@ -17,6 +17,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.contentOrNull
@@ -134,6 +135,9 @@ class Store(context: Context, private val session: Session) {
         val snapshot = Api.json.decodeFromString<Snapshot>(Api.call(account.server, account.token, "GET", "/api/sync"))
         if (session.account.value == account) server { snapshot }
     }
+
+    /** Sends what waits and reloads, for the widgets, which run without the app being open. */
+    suspend fun sync() = withContext(Dispatchers.Main.immediate) { attempt { refresh() } }
 
     /** Runs an online action and reloads. Returns the answer, or null after showing why it failed. */
     suspend fun request(method: String, path: String, body: (JsonObjectBuilder.() -> Unit)? = null): String? {

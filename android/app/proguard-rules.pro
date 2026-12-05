@@ -2,3 +2,6 @@
 # rules the release build crashes as soon as the scanner is started.
 -keep class com.google.mlkit.** { *; }
 -keep class com.google.android.gms.internal.mlkit_** { *; }
+
+# Glance creates widget click handlers by class name; without the constructor taps do nothing.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }

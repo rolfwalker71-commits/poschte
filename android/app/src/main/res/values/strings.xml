@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_list">Liste</string>
+    <string name="widget_list_description">Offene Artikel einer Liste. Antippen heisst gekauft.</string>
+    <string name="widget_frequent">Häufig gebraucht</string>
+    <string name="widget_frequent_description">Ein Tipp setzt den Artikel auf die Liste.</string>
+</resources>

@@ -4,11 +4,38 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import ch.rolfwalker.poschte.R
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+
+/** The rounded face for the name, headings and buttons; running text stays in the system font. */
+@OptIn(ExperimentalTextApi::class)
+val rounded = FontFamily(
+    listOf(FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
+        Font(R.font.fredoka, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+    },
+)
+
+private val typography = Typography().run {
+    copy(
+        headlineLarge = headlineLarge.copy(fontFamily = rounded),
+        headlineMedium = headlineMedium.copy(fontFamily = rounded),
+        headlineSmall = headlineSmall.copy(fontFamily = rounded),
+        titleLarge = titleLarge.copy(fontFamily = rounded),
+        titleMedium = titleMedium.copy(fontFamily = rounded),
+        labelLarge = labelLarge.copy(fontFamily = rounded, fontSize = 15.sp),
+    )
+}
 
 /** Brand palette from the mockups: aubergine, carrot, leaf green and lemon on pale mint. */
 object Brand {
@@ -17,9 +44,11 @@ object Brand {
     val leaf = Color(0xFF1F7A50)
     val lemon = Color(0xFFFFD84D)
     val mint = Color(0xFFE6F5E9)
+    /** The header on every screen, the same colour as the app icon. */
+    val night = Color(0xFF3A2A45)
 }
 
-private val light = lightColorScheme(
+internal val light = lightColorScheme(
     primary = Brand.aubergine,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFE8DEF3),
@@ -31,20 +60,20 @@ private val light = lightColorScheme(
     onTertiary = Color.White,
     tertiaryContainer = Brand.lemon,
     onTertiaryContainer = Brand.aubergine,
-    background = Color(0xFFF5F9F4),
-    surface = Color(0xFFF5F9F4),
+    background = Color(0xFFFFF9EF),
+    surface = Color(0xFFFFF9EF),
     onSurface = Brand.aubergine,
     onSurfaceVariant = Color(0xFF6B6478),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
     surfaceContainer = Color.White,
-    surfaceContainerHigh = Color(0xFFEEF3EE),
-    surfaceContainerHighest = Color(0xFFE7EEE8),
+    surfaceContainerHigh = Color(0xFFF8F1E6),
+    surfaceContainerHighest = Color(0xFFF1E9F5),
     outline = Color(0xFF8E7FA6),
     outlineVariant = Color(0xFFD3CCDC),
 )
 
-private val dark = darkColorScheme(
+internal val dark = darkColorScheme(
     primary = Color(0xFFD3BCF2),
     onPrimary = Brand.aubergine,
     primaryContainer = Color(0xFF473060),
@@ -79,6 +108,7 @@ fun PoschteTheme(content: @Composable () -> Unit) {
             large = RoundedCornerShape(24.dp),
             extraLarge = RoundedCornerShape(32.dp),
         ),
+        typography = typography,
         content = content,
     )
 }

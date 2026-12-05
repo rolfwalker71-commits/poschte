@@ -16,6 +16,10 @@ object Format {
         return if (at.toLocalDate() == now.atZone(at.zone).toLocalDate()) at.format(time) else at.format(dateTime)
     }
 
+    private val date = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+
+    fun date(iso: String): String = parse(iso)?.format(date).orEmpty()
+
     fun dateTime(iso: String): String = parse(iso)?.format(dateTime).orEmpty()
 
     fun recent(iso: String?, hours: Long, now: Instant = Instant.now()): Boolean {

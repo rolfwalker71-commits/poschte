@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
@@ -96,9 +95,11 @@ fun JoinScreen(incoming: String?, onConsumed: () -> Unit, onCancel: (() -> Unit)
         }
     }
 
+    Column(Modifier.fillMaxSize()) {
+    Header()
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
-            .wrapContentSize(Alignment.TopCenter).widthIn(max = 480.dp).padding(24.dp),
+        Modifier.weight(1f).belowHeader().verticalScroll(rememberScrollState())
+            .wrapContentSize(Alignment.TopCenter).widthIn(max = 480.dp).padding(horizontal = 24.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Illustration(R.drawable.art_qr)
@@ -120,6 +121,7 @@ fun JoinScreen(incoming: String?, onConsumed: () -> Unit, onCancel: (() -> Unit)
         if (onCancel != null) TextButton(onClick = onCancel) { Text("Abbrechen") }
         if (busy) CircularProgressIndicator()
         (error ?: notice)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
     }
 
     pending?.let { (link, preview) ->

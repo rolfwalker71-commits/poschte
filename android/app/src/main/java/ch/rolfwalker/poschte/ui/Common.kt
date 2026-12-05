@@ -53,8 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ch.rolfwalker.poschte.core.Catalog
 
+/** Four tiles side by side on a phone, more on wide screens. */
+val tileWidth = 76.dp
+val tileGap = 6.dp
+
 /** Long German words in narrow tiles: hyphenate and keep the two lines close. */
-val tileName = TextStyle(lineHeight = 17.sp, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph, localeList = LocaleList("de-CH"))
+val tileName = TextStyle(lineHeight = 15.sp, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph, localeList = LocaleList("de-CH"))
 
 /** Decoded pictures, at most 24 MiB of them: there are a few hundred. */
 private val loaded = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {

@@ -2,7 +2,7 @@ package ch.rolfwalker.poschte.core
 
 import kotlinx.serialization.Serializable
 
-@Serializable data class Person(val id: String, val name: String, val avatar: String = "") {
+@Serializable data class Person(val id: String, val name: String, val avatar: String = "", val joinedAt: String = "") {
     companion object {
         /** Pictures in assets/avatare: men, women, boys, girls. */
         val avatars = listOf("m", "f", "b", "g").flatMap { group -> (1..5).map { "$group$it" } }
@@ -42,6 +42,9 @@ import kotlinx.serialization.Serializable
     fun name(userId: String?): String =
         groups.asSequence().flatMap { it.members }.firstOrNull { it.id == userId }?.name
             ?: me?.takeIf { it.id == userId }?.name ?: "Jemand"
+
+    fun person(userId: String?): Person? =
+        groups.asSequence().flatMap { it.members }.firstOrNull { it.id == userId } ?: me?.takeIf { it.id == userId }
 
     fun open(listId: String) = items.filter { it.listId == listId && it.boughtAt == null }
     fun bought(listId: String) = items.filter { it.listId == listId && it.boughtAt != null }.sortedByDescending { it.boughtAt }

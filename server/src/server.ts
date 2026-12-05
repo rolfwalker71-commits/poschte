@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { DatabaseSync } from 'node:sqlite';
 import { authenticate, routes, type Context } from './api.ts';
 import { ApiError } from './core.ts';
+import { createNotifier } from './notify.ts';
+import { createPush, type Push } from './push.ts';
 import { createHub } from './realtime.ts';
 import { createStatic } from './static.ts';
 
@@ -33,11 +35,19 @@ function reply(response: ServerResponse, status: number, body?: unknown) {
   response.end(body === undefined ? undefined : JSON.stringify(body));
 }
 
-export function createApp(options: { db: DatabaseSync; publicUrl: string; trustProxy: boolean }) {
+export function createApp(options: {
+  db: DatabaseSync; publicUrl: string; trustProxy: boolean;
+  /** Ordner mit den Firebase-Dateien; ohne ihn gibt es nur Web Push. */
+  firebaseFolder?: string;
+  /** Für Tests: eigene Zustellung und kürzeres Sammeln. */
+  push?: Push; quietMs?: number;
+}) {
   const { db } = options;
   const server = createServer();
   const hub = createHub(server, (header) => authenticate(db, header));
-  const context: Context = { db, hub, publicUrl: options.publicUrl };
+  const push = options.push ?? createPush(db, options.publicUrl, options.firebaseFolder ?? null);
+  const notify = createNotifier(db, push, options.quietMs);
+  const context: Context = { db, hub, publicUrl: options.publicUrl, notify };
   const webApp = createStatic();
 
   // Bremse für die Routen ohne Anmeldung, pro IP und Minute.
@@ -84,8 +94,10 @@ export function createApp(options: { db: DatabaseSync; publicUrl: string; trustP
 
   return {
     server,
+    notify,
     close: () => new Promise<void>((resolve) => {
       clearInterval(reset);
+      notify.close();
       hub.close();
       server.close(() => resolve());
       server.closeAllConnections();

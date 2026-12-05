@@ -76,6 +76,20 @@ const MIGRATIONS: string[] = [
   `,
   // Gewähltes Avatarbild; leer = Anfangsbuchstabe.
   `ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT '';`,
+  // Benachrichtigungen: je Gerät eine Adresse (Firebase oder Web Push) und die gewählten Arten.
+  `
+  CREATE TABLE push (
+    device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('fcm', 'web')),
+    target TEXT NOT NULL UNIQUE,
+    shopping INTEGER NOT NULL DEFAULT 1,
+    urgent INTEGER NOT NULL DEFAULT 1,
+    added INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

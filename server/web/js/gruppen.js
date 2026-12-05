@@ -1,10 +1,11 @@
 // Gruppen, Listen, Einladungen und Einstellungen.
+import { forget, prepare, section as notifications } from './meldungen.js';
 import * as L from './logik.js';
 import * as store from './store.js';
 import { currentList } from './liste.js';
 import { askName, avatar, chip, confirmAction, dialog, h, header, icon, pickAvatar, qrImage } from './ui.js';
 
-const STRIPES = ['#F4701B', '#1F7A50', '#6D4A9A', '#2F6F9F'];
+const STRIPES = ['#0E7C7B', '#1F7A50', '#6D4A9A', '#2F6F9F'];
 
 function showInvite(invite, title) {
   if (!invite?.link) return;
@@ -136,6 +137,7 @@ export function settingsView(root, go) {
       toggle('Kacheln statt Liste', 'tiles'),
       // Das iPhone lässt Web-Apps nicht vibrieren; dann fehlt der Schalter.
       'vibrate' in navigator && toggle('Vibration beim Abhaken', 'vibration'),
+      notifications(render),
       h('button.rand', {
         type: 'button',
         onclick: async () => showInvite(await store.request('POST', '/api/devices/invite'), 'Weiteres Gerät'),
@@ -145,11 +147,12 @@ export function settingsView(root, go) {
         type: 'button',
         onclick: () => confirmAction('Wirklich abmelden?',
           'Nicht übertragene Änderungen gehen verloren. Zum Wiederanmelden braucht es eine neue Einladung.', 'Abmelden',
-          () => { go(''); store.logout(); }),
+          () => { go(''); forget(); store.logout(); }),
       }, 'Abmelden'),
       h('p.leise', {}, h('a', { href: '/lizenzen/VarelaRound-OFL.txt' }, 'Schrift Varela Round (SIL OFL)'), ', ',
         h('span', {}, 'QR-Leser jsQR (Apache 2.0)'))));
   }
   render();
+  prepare().then(() => root.isConnected && location.hash === '#einstellungen' && render());
   return render;
 }

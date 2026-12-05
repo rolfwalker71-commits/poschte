@@ -1,16 +1,16 @@
 // Damit die App ohne Empfang startet. Programm: zuerst vom Server (so ist es nach einem Update
 // sofort neu), sonst aus dem Speicher. Bilder und Schrift: aus dem Speicher, im Hintergrund erneuert.
-const CACHE = 'poschte-1';
+const CACHE = 'poschte-3';
 const SHELL = [
   '/', '/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/anmelden.js', '/js/artikel.js', '/js/gruppen.js', '/js/katalog.js', '/js/liste.js',
-  '/js/logik.js', '/js/store.js', '/js/ui.js',
+  '/js/logik.js', '/js/meldungen.js', '/js/store.js', '/js/ui.js',
   '/schrift/varela_round.ttf', '/bilder/logo.png', '/bilder/wagen.png', '/bilder/nacht/wagen.png',
   '/bilder/art_laden.jpg', '/bilder/art_willkommen.jpg',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -38,4 +38,29 @@ self.addEventListener('fetch', (event) => {
   } else {
     event.respondWith(fetchAndKeep(event.request, key).catch(async () => (await caches.match(key)) ?? Response.error()));
   }
+});
+
+// ---------- Benachrichtigungen ----------
+
+self.addEventListener('push', (event) => {
+  const message = event.data?.json() ?? {};
+  // Safari verlangt zu jeder Nachricht eine sichtbare Meldung.
+  event.waitUntil(self.registration.showNotification(message.title ?? 'Poschte!', {
+    body: message.body ?? '',
+    tag: message.tag,
+    icon: '/icons/icon-192.png',
+    data: { listId: message.listId ?? '' },
+  }));
+});
+
+/** Antippen öffnet die betreffende Liste. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const listId = event.notification.data?.listId ?? '';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+    const open = windows.find((w) => new URL(w.url).pathname === '/');
+    if (!open) return self.clients.openWindow(listId ? `/#liste=${listId}` : '/');
+    open.postMessage({ listId });
+    return open.focus();
+  }));
 });

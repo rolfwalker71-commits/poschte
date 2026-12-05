@@ -34,65 +34,67 @@ private val typography = Typography().run {
     )
 }
 
-/** Brand palette from the mockups: aubergine, carrot, leaf green and lemon on pale mint. */
+/** Palette "bright and petrol": white pages, petrol carries the actions. No orange: too close to Migros. */
 object Brand {
-    val aubergine = Color(0xFF2E1A47)
-    val carrot = Color(0xFFF4701B)
+    val petrol = Color(0xFF0E7C7B)
+    /** Background of the app icon. */
+    val deep = Color(0xFF0F5F63)
+    val mint = Color(0xFF8FD9C4)
     val leaf = Color(0xFF1F7A50)
-    val lemon = Color(0xFFFFD84D)
-    val mint = Color(0xFFE6F5E9)
-    /** The header on every screen, the same colour as the app icon. */
-    val night = Color(0xFF3A2A45)
 }
 
+private val ink = Color(0xFF10302F)
+
 internal val light = lightColorScheme(
-    primary = Brand.aubergine,
+    primary = Brand.petrol,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE8DEF3),
-    onPrimaryContainer = Brand.aubergine,
-    secondary = Brand.leaf,
-    secondaryContainer = Brand.mint,
-    onSecondaryContainer = Color(0xFF0C3B26),
-    tertiary = Brand.carrot,
+    primaryContainer = Color(0xFFCDEBE8),
+    onPrimaryContainer = Color(0xFF08403F),
+    secondary = Brand.petrol,
+    secondaryContainer = Color(0xFFDDF0EC),
+    onSecondaryContainer = Color(0xFF08403F),
+    tertiary = Brand.petrol,
     onTertiary = Color.White,
-    tertiaryContainer = Brand.lemon,
-    onTertiaryContainer = Brand.aubergine,
-    background = Color(0xFFFFF9EF),
-    surface = Color(0xFFFFF9EF),
-    onSurface = Brand.aubergine,
-    onSurfaceVariant = Color(0xFF6B6478),
+    tertiaryContainer = Color(0xFFCDEBE8),
+    onTertiaryContainer = Color(0xFF08403F),
+    background = Color(0xFFF4F8F7),
+    onBackground = ink,
+    surface = Color(0xFFF4F8F7),
+    onSurface = ink,
+    onSurfaceVariant = Color(0xFF53706E),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
     surfaceContainer = Color.White,
-    surfaceContainerHigh = Color(0xFFF8F1E6),
-    surfaceContainerHighest = Color(0xFFF1E9F5),
-    outline = Color(0xFF8E7FA6),
-    outlineVariant = Color(0xFFD3CCDC),
+    surfaceContainerHigh = Color(0xFFEAF2F1),
+    surfaceContainerHighest = Color(0xFFE2EDEB),
+    outline = Color(0xFF6F8F8C),
+    outlineVariant = Color(0xFFC6D9D6),
 )
 
 internal val dark = darkColorScheme(
-    primary = Color(0xFFD3BCF2),
-    onPrimary = Brand.aubergine,
-    primaryContainer = Color(0xFF473060),
-    onPrimaryContainer = Color(0xFFEEDCFF),
-    secondary = Color(0xFF7FD1A6),
-    secondaryContainer = Color(0xFF1C3D2C),
-    onSecondaryContainer = Color(0xFFCDF0DB),
-    tertiary = Brand.carrot,
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFF5A4A0E),
-    onTertiaryContainer = Color(0xFFFFEFB0),
-    background = Color(0xFF17101F),
-    surface = Color(0xFF17101F),
-    onSurface = Color(0xFFF3EEF8),
-    onSurfaceVariant = Color(0xFFC9BEDA),
-    surfaceContainerLowest = Color(0xFF100A17),
-    surfaceContainerLow = Color(0xFF261B33),
-    surfaceContainer = Color(0xFF261B33),
-    surfaceContainerHigh = Color(0xFF30233F),
-    surfaceContainerHighest = Color(0xFF3A2C4B),
-    outline = Color(0xFF8E7FA6),
-    outlineVariant = Color(0xFF45365A),
+    primary = Color(0xFF7FD8CF),
+    onPrimary = Color(0xFF00322F),
+    primaryContainer = Color(0xFF14504E),
+    onPrimaryContainer = Color(0xFFC6F2EC),
+    secondary = Color(0xFF7FD8CF),
+    secondaryContainer = Color(0xFF14504E),
+    onSecondaryContainer = Color(0xFFC6F2EC),
+    tertiary = Color(0xFF7FD8CF),
+    onTertiary = Color(0xFF00322F),
+    tertiaryContainer = Color(0xFF14504E),
+    onTertiaryContainer = Color(0xFFC6F2EC),
+    background = Color(0xFF0C1716),
+    onBackground = Color(0xFFE7F2F0),
+    surface = Color(0xFF0C1716),
+    onSurface = Color(0xFFE7F2F0),
+    onSurfaceVariant = Color(0xFFA9C4C1),
+    surfaceContainerLowest = Color(0xFF07100F),
+    surfaceContainerLow = Color(0xFF162726),
+    surfaceContainer = Color(0xFF162726),
+    surfaceContainerHigh = Color(0xFF1D3231),
+    surfaceContainerHighest = Color(0xFF243D3B),
+    outline = Color(0xFF7A9A97),
+    outlineVariant = Color(0xFF2E4A48),
 )
 
 @Composable

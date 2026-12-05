@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.outlined.ShoppingBasket
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.draw.clip
@@ -176,7 +175,6 @@ fun AddScreen(listId: String?, onDone: () -> Unit) {
                     onDone()
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.carrot, contentColor = Color.White),
             ) { Text(if (chosen.size == 1) "1 Artikel hinzufügen" else "${chosen.size} Artikel hinzufügen", fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         }
         }
@@ -192,7 +190,7 @@ private fun AisleButton(label: String, image: String, colour: Color, selected: B
     ) {
         Box(
             Modifier.size(54.dp).background(colour, RoundedCornerShape(18.dp))
-                .border(3.dp, if (selected) Brand.carrot else Color.Transparent, RoundedCornerShape(18.dp)),
+                .border(3.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
             if (image.isEmpty()) {

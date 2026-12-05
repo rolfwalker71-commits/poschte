@@ -1,6 +1,5 @@
 package ch.rolfwalker.poschte.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -35,8 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -58,7 +54,7 @@ fun aisleColor(category: String): Color = Aisle.of(category).let { Color(if (isS
 fun Modifier.belowHeader(): Modifier =
     windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
 
-/** Logo and name on aubergine with the market stall awning below: the same on every screen. */
+/** Logo and name, then a large title, straight on the page: the same on every screen. */
 @Composable
 fun Header(
     title: String? = null,
@@ -68,38 +64,38 @@ fun Header(
     beside: @Composable RowScope.() -> Unit = {},
     below: (@Composable () -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.background, contentColor = colors.onBackground) {
         Column(
-            Modifier.fillMaxWidth().background(Brand.night)
+            Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 10.dp),
         ) {
             Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück", tint = Color.White) }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
                     Spacer(Modifier.size(4.dp))
                 }
-                Image(
-                    painterResource(R.drawable.logo), null,
-                    Modifier.size(40.dp).clip(RoundedCornerShape(11.dp)).border(2.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(11.dp)),
-                )
+                Image(painterResource(R.drawable.logo), null, Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)))
                 Text(
                     buildAnnotatedString {
                         append("Poschte")
-                        withStyle(SpanStyle(color = Brand.carrot)) { append("!") }
+                        withStyle(SpanStyle(color = colors.primary)) { append("!") }
                     },
-                    Modifier.padding(start = 10.dp), color = Color.White, fontSize = 26.sp,
-                    fontFamily = rounded,
+                    Modifier.padding(start = 10.dp), fontSize = 21.sp, fontFamily = rounded,
                 )
                 Spacer(Modifier.weight(1f))
                 trailing()
             }
             if (title != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     Text(
                         title,
                         Modifier.weight(1f).then(if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier),
-                        color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 42.sp),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     beside()
@@ -107,28 +103,13 @@ fun Header(
             }
             below?.invoke()
         }
-        Awning()
-    }
-}
-
-@Composable
-private fun Awning() {
-    Canvas(Modifier.fillMaxWidth().height(14.dp).clipToBounds()) {
-        val radius = size.height
-        var x = radius
-        var orange = true
-        while (x - radius < size.width) {
-            drawCircle(if (orange) Brand.carrot else Brand.lemon, radius, Offset(x, 0f))
-            x += radius * 2
-            orange = !orange
-        }
     }
 }
 
 /** A face never stands alone: the name is always written next to it. */
 @Composable
 fun PersonPill(name: String, avatar: String) {
-    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.14f), contentColor = Color.White) {
+    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(
             Modifier.padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -139,7 +120,7 @@ fun PersonPill(name: String, avatar: String) {
     }
 }
 
-/** A chip that turns carrot orange when chosen. */
+/** A chip that turns petrol when chosen. */
 @Composable
 fun BrandChip(selected: Boolean, label: String, onClick: () -> Unit) {
     FilterChip(
@@ -150,8 +131,8 @@ fun BrandChip(selected: Boolean, label: String, onClick: () -> Unit) {
         border = null,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            selectedContainerColor = Brand.carrot,
-            selectedLabelColor = Color.White,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
         ),
     )
 }

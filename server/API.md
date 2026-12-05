@@ -22,9 +22,27 @@ Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Ap
 | `POST /api/items/:id/bought` | `bought` | Abhaken oder zurücksetzen |
 | `DELETE /api/items/:id` | | |
 | `PUT /api/shopping`, `DELETE /api/shopping` | `listId` | «Ich bin im Laden» |
+| `GET /api/push` | | `vapidKey`, `firebase` (öffentliche Angaben oder `null`), `kinds` dieses Geräts |
+| `PUT /api/push` | `kind: "fcm"`, `token` oder `kind: "web"`, `endpoint`, `p256dh`, `auth`; dazu `shopping`, `urgent`, `added`, `done` | Gerät für Meldungen anmelden oder Auswahl ändern |
+| `DELETE /api/push` | | Meldungen für dieses Gerät abstellen |
 
 Beide Einladungs-Routen liefern neben `code`, `expiresAt` und `link` den QR-Code als `qr: { size, path }`
 (SVG-Pfad in Modul-Koordinaten).
+
+## Benachrichtigungen
+
+Niemand wird über eigene Aktionen benachrichtigt, private Listen melden nie.
+
+| Art | Wann | Voreinstellung |
+|---|---|---|
+| `shopping` | Jemand schaltet «Ich bin im Laden» ein; höchstens alle 30 Minuten je Person und Liste | ein |
+| `urgent` | Ein Artikel wird neu dringend | ein |
+| `added` | Neue Artikel, gesammelt: 2 Minuten Ruhe, spätestens nach 5 Minuten | aus |
+| `done` | Einkauf beendet und mindestens ein Artikel gekauft | aus |
+
+Android erhält reine Datennachrichten (`type`, `title`, `body`, `group`, `listId`, `avatar`, `actor`, `tag`) über
+FCM HTTP v1, die Web-App dieselben Felder als verschlüsselten Web Push. Als Web-Push-Ziel sind nur die bekannten
+Dienste von Apple, Google, Mozilla und Microsoft zulässig.
 
 ## Echtzeit
 

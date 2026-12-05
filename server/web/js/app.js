@@ -4,6 +4,7 @@ import { joinView, offer } from './anmelden.js';
 import { addView } from './artikel.js';
 import { groupView, settingsView } from './gruppen.js';
 import { listView } from './liste.js';
+import { prepare } from './meldungen.js';
 import * as store from './store.js';
 
 const root = document.getElementById('app');
@@ -51,6 +52,23 @@ store.subscribe(() => {
   } else update();
 });
 
+/** Eine angetippte Meldung nennt ihre Liste. */
+function openList(id) {
+  if (!id || !store.state.session) return;
+  store.setSetting('list', id);
+  if (shown !== 'liste') {
+    history.replaceState(null, '', '/');
+    depth = 0;
+    show();
+  }
+}
+const wanted = location.hash.match(/^#liste=([0-9a-f-]{36})$/i)?.[1];
+if (wanted) {
+  history.replaceState(null, '', '/');
+  if (store.state.session) store.setSetting('list', wanted);
+}
+navigator.serviceWorker?.addEventListener('message', (event) => openList(event.data?.listId));
+
 // Ein Link «/#join=<code>» (von der Einladungsseite am Computer) löst die Einladung hier ein.
 const incoming = location.hash.match(/^#join=([A-Za-z0-9_-]{10,100})$/)?.[1];
 if (incoming) history.replaceState(null, '', '/');
@@ -62,3 +80,4 @@ store.refresh();
 store.start();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+prepare();

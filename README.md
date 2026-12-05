@@ -24,6 +24,42 @@ Im Reverse-Proxy `poschte.rolfwalker.ch` auf Port **5211** weiterleiten, mit HTT
 | `PUBLIC_URL` | Öffentliche Adresse, steht in den Einladungslinks (Pflicht) |
 | `TRUST_PROXY` | `1`, wenn ein Reverse-Proxy davor steht (in der Compose-Datei gesetzt) |
 | `PORT`, `DB_PATH` | Voreingestellt auf `5211` und `/data/poschte.db` |
+| `FIREBASE_DIR` | Ordner der beiden Firebase-Dateien; voreingestellt der Ordner der Datenbank |
+
+## Benachrichtigungen
+
+Die Web-App (iPhone) braucht nichts Zusätzliches: Der Server erzeugt seinen Web-Push-Schlüssel selbst.
+Android läuft über Firebase Cloud Messaging und braucht einmalig ein eigenes, kostenloses Firebase-Projekt:
+
+1. Auf https://console.firebase.google.com ein Projekt anlegen (Google Analytics ist nicht nötig).
+2. Eine Android-App mit dem Paketnamen `ch.rolfwalker.poschte` hinzufügen und `google-services.json` herunterladen.
+3. Projekteinstellungen → «Dienstkonten» → «Neuen privaten Schlüssel generieren»; die Datei in
+   `firebase-service-account.json` umbenennen.
+4. Beide Dateien auf den Server neben die `docker-compose.yml` kopieren und ins Datenverzeichnis legen:
+
+```bash
+chmod 644 google-services.json firebase-service-account.json
+```
+
+```bash
+docker compose cp google-services.json poschte:/data/google-services.json
+```
+
+```bash
+docker compose cp firebase-service-account.json poschte:/data/firebase-service-account.json
+```
+
+```bash
+docker compose restart
+```
+
+```bash
+docker compose logs --tail 5 poschte
+```
+
+Im Protokoll muss «Firebase eingerichtet» stehen. Danach die Kopien neben der Compose-Datei löschen.
+Der private Schlüssel gehört weder ins Repo noch in einen Chat. `docker-compose.yml` und `.env` bleiben unverändert;
+die App erhält die öffentlichen Firebase-Angaben vom Server.
 
 ## Verwaltung
 

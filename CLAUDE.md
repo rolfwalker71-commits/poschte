@@ -10,6 +10,11 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 - `src/api.ts` Routen und Zugriffsregeln, `src/db.ts` Migrationen (nur anhängen), `src/realtime.ts` Verteilung.
 - Jeder Zugriff geht über `requireMember`/`requireList`/`requireItem`; Fremdes ergibt 404. Neue Routen mit Test dafür.
 
+## Benachrichtigungen
+- `src/notify.ts` entscheidet wann und an wen, `src/push.ts` stellt zu (FCM HTTP v1 und Web Push, ohne Zusatzpakete); Arten und Regeln in `server/API.md`.
+- Firebase-Dateien liegen nur im Datenverzeichnis des Servers (`FIREBASE_DIR`), Anleitung in README.md. Kein google-services-Plugin.
+- Android: `push/` (Anmeldung, Anzeige, Dienst), `ui/Notifications.kt`. Web: `web/js/meldungen.js`, `web/sw.js`.
+
 ## Web-App fürs iPhone (in server/web/)
 - Reine ES-Module ohne Build; strenge CSP (`src/static.ts`), Oberfläche nur über Textknoten (`js/ui.js`, kein innerHTML).
 - `js/logik.js` spiegelt die Regeln aus Android `core/`; nach Änderungen an Catalog/Aisle/Frequent `npm run katalog` (Test prüft es).
@@ -25,7 +30,7 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 - Test: Debug-Build erlaubt http nur zu `10.0.2.2` (lokaler Server mit `PUBLIC_URL=http://10.0.2.2:5299`). Keine Testkonten auf dem Produktivserver.
 - Vor einem Release den verkleinerten Release-Build im Emulator prüfen. Vorhandene AVDs nur mit `-read-only` starten.
 - App-Icon (Poschtiwägeli, bewusst keine Einkaufstasche: zu nah an Bring!): `python3 scripts/app-icon.py`, nicht von Hand ändern.
-- Gestaltung (Vorlage `mockups/05-farbe.png`): `ui/Header.kt` Kopf mit Markise, `core/Aisle.kt` Farbe und Bild je Gang (App und Widgets), neben jedem Avatar steht der Name. Titelschrift Varela Round (`res/font/`, Lizenz in `assets/lizenzen/`); sie hat nur einen Schnitt, deshalb `FontSynthesis.None`.
+- Gestaltung «Hell und Petrol» (Vorlage `mockups/08-konzepte.png`, B): kein Farbblock, keine Markise, kein Orange. `ui/Theme.kt` (`Brand`) und `server/web/app.css` teilen die Farben; `ui/Header.kt` Kopf, `core/Aisle.kt` Farbe und Bild je Gang (App und Widgets), neben jedem Avatar steht der Name. Titelschrift Varela Round (`res/font/`, Lizenz in `assets/lizenzen/`); sie hat nur einen Schnitt, deshalb `FontSynthesis.None`.
 - `widget/` Glance-Widgets; Schreiben läuft über die Warteschlange im `Store`. R8: Keep-Regel für `ActionCallback` nicht entfernen.
 
 ## Grenzen

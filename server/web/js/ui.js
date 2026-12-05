@@ -61,7 +61,7 @@ export function itemImage(name, catalogKey, size) {
   return box;
 }
 
-const LETTERS = ['#1F7A50', '#F4701B', '#6D4A9A', '#2F6F9F', '#B0413E'];
+const LETTERS = ['#0E7C7B', '#C0476B', '#6D4A9A', '#2F6F9F', '#B0413E'];
 
 export function avatar(name, key, size = 36) {
   const style = { width: `${size}px`, height: `${size}px` };
@@ -106,7 +106,7 @@ export function tile({ name, category, image, info = '', urgent = false, chosen 
   return aisleStyle(element, category);
 }
 
-/** Kopf in Aubergine mit Logo und Schriftzug, darunter die Markise. Auf jeder Ansicht gleich. */
+/** Logo und Schriftzug, darunter der grosse Titel. Auf jeder Ansicht gleich. */
 export function header({ title, onBack, onTitle, trailing = [], beside, below } = {}) {
   return h('header', {},
     h('div.kopf', {},
@@ -117,8 +117,7 @@ export function header({ title, onBack, onTitle, trailing = [], beside, below } 
         h('span.rechts', {}, trailing)),
       title && h('div.titelzeile', {},
         h('h1', { onclick: onTitle }, title), beside),
-      below),
-    h('div.markise', { 'aria-hidden': 'true' }));
+      below));
 }
 
 export const personPill = (name, key) => h('span.pille', {}, avatar(name, key, 26), name);

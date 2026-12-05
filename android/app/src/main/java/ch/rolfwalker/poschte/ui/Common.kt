@@ -69,7 +69,7 @@ private fun picture(context: Context, path: String): Bitmap? = loaded[path]
     ?: runCatching { context.assets.open("$path.webp").use(BitmapFactory::decodeStream) }.getOrNull()
         ?.also { loaded.put(path, it) }
 
-private val letterColors = listOf(Brand.leaf, Brand.carrot, Color(0xFF6D4A9A), Color(0xFF2F6F9F), Color(0xFFB0413E))
+private val letterColors = listOf(Brand.petrol, Color(0xFFC0476B), Color(0xFF6D4A9A), Color(0xFF2F6F9F), Color(0xFFB0413E))
 
 /** The picture of an item on a white card, or a placeholder. */
 @Composable
@@ -84,7 +84,7 @@ fun ItemImage(name: String, catalogKey: String, size: Dp) {
     } else {
         // Own items have no picture yet: the same neutral basket for all of them.
         Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(size * 0.68f), tint = Brand.carrot)
+            Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(size * 0.68f), tint = Brand.petrol)
         }
     }
 }

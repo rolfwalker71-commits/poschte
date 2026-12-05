@@ -43,6 +43,15 @@ Ins Repo gehören keine Geheimnisse: Signierschlüssel und Firebase-Dienstkonto 
 | Apple Push direkt + FCM | ja | ja | zwei Wege zu pflegen |
 | Nur WebSocket | nur bei offener App | nur bei offener App | keine echten Mitteilungen |
 
+Entschieden am 05.12.2026: **Firebase** für Android. Die Web-App nutzt Web Push direkt vom Server (VAPID),
+ohne Firebase. Die Firebase-Dateien liegen nur auf dem Server; die App holt die öffentlichen Angaben zur Laufzeit,
+im Repo und im APK steht nichts davon.
+
+## Gestaltung (entschieden am 05.12.2026)
+Konzept B «Hell und Petrol» (`mockups/08-konzepte.png`): kein Farbblock oben, **keine Markise** und **kein Orange**
+(wirkte zu sehr nach Migros). Ruhiger Kopf mit kleinem Logo und grossem Titel, Petrol als Aktionsfarbe.
+Die Gangfarben der Kacheln bleiben.
+
 ## Technik (Vorschlag)
 - Android: Kotlin und Jetpack Compose. iPhone: PWA. Ein Server und eine Schnittstelle.
 - Server: ein Container, SQLite, REST und WebSocket; Datentrennung nach Haushalt/Gruppe auf dem Server erzwungen.
@@ -56,6 +65,5 @@ Ins Repo gehören keine Geheimnisse: Signierschlüssel und Firebase-Dienstkonto 
   (`scripts/artikel-bilder.py`, Higgsfield) und in den Katalog aufnehmen; bestehende Artikel gleichen Namens erhalten das Bild von selbst.
 
 ## Offen
-- Push mit Firebase bestätigen.
 - Look and Feel ist abgenommen (05.12.2026).
 - Repo bleibt vorerst **öffentlich** (05.12.2026); Releases direkt in `poschte`, keine Lizenzdatei, keine Geheimnisse im Repo.

@@ -87,6 +87,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 vibration = it
                 prefs.edit().putBoolean("vibration", it).apply()
             }
+            NotificationSettings()
             OutlinedButton(
                 onClick = { scope.launch { store.request("POST", "/api/devices/invite")?.let { invite = Api.json.decodeFromString<Invite>(it) } } },
                 modifier = Modifier.fillMaxWidth(),
@@ -121,7 +122,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun Toggle(label: String, on: Boolean, change: (Boolean) -> Unit) {
+fun Toggle(label: String, on: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         Switch(on, change)

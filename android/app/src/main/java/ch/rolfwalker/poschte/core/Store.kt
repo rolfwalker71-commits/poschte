@@ -32,7 +32,7 @@ import okhttp3.WebSocketListener
  * The lists on this device. Item changes show at once and wait in a queue until the server has them,
  * so shopping works without reception. All state is touched on the main thread only.
  */
-class Store(context: Context, private val session: Session) {
+class Store(context: Context, private val session: Session, private val onLogout: () -> Unit = {}) {
     private val file = File(context.filesDir, "cache.json")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val sending = Mutex()
@@ -166,6 +166,7 @@ class Store(context: Context, private val session: Session) {
 
     fun logout(reason: String? = null) {
         stop()
+        onLogout()
         session.clear()
         file.delete()
         cache.value = Cache()

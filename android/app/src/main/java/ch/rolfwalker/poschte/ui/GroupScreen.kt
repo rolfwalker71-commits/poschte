@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -113,7 +112,7 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
     var pickAvatar by remember { mutableStateOf(false) }
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
 
-    val stripes = listOf(Brand.carrot, Brand.leaf, Color(0xFF6D4A9A), Color(0xFF2F6F9F))
+    val stripes = listOf(Brand.petrol, Brand.leaf, Color(0xFF6D4A9A), Color(0xFF2F6F9F))
 
     Column(Modifier.fillMaxSize()) {
         Header(title = "Gruppen und Listen", onBack = onBack)
@@ -175,7 +174,6 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = Brand.carrot, contentColor = Color.White),
                             ) { Text("Jemanden einladen (QR-Code)") }
                         }
                     }

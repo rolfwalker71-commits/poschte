@@ -21,8 +21,8 @@ android {
         applicationId = "ch.rolfwalker.poschte"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2026120504
-        versionName = "0.1.3"
+        versionCode = 2026120505
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -77,5 +77,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("com.google.zxing:core:3.5.3")
+    // Without the google-services plugin: the app gets the Firebase settings from its server.
+    implementation("com.google.firebase:firebase-messaging:26.0.2")
     testImplementation("junit:junit:4.13.2")
 }

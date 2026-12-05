@@ -2,9 +2,9 @@ package ch.rolfwalker.poschte.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,6 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ch.rolfwalker.poschte.poschte
+import ch.rolfwalker.poschte.push.Notices
+import ch.rolfwalker.poschte.push.Push
+import kotlinx.coroutines.launch
 
 private enum class Page { LIST, ADD, GROUP, SETTINGS, JOIN }
 
@@ -36,15 +39,23 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ADD = "add"
     }
 
+    /** The address of an invitation; a tapped notification carries its own tag there instead. */
+    private fun invitation(intent: Intent?): String? =
+        intent?.dataString?.takeUnless { it.startsWith(Notices.LINK) }
+
     private fun read(intent: Intent) {
+        // The action button does not remove its notification by itself.
+        intent.dataString?.takeIf { it.startsWith(Notices.LINK) }?.let {
+            Notices.dismiss(this, Uri.parse(it).pathSegments.first())
+        }
         if (intent.hasExtra(EXTRA_ADD)) wanted.value = intent.getStringExtra(EXTRA_LIST) to intent.getBooleanExtra(EXTRA_ADD, false)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge()
         if (savedInstanceState == null) {
-            link.value = intent?.dataString
+            link.value = invitation(intent)
             intent?.let(::read)
         }
         val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -58,6 +69,10 @@ class MainActivity : ComponentActivity() {
                     val select: (String) -> Unit = {
                         listId = it
                         prefs.edit().putString("list", it).apply()
+                    }
+                    if (account != null) AskForNotifications()
+                    LaunchedEffect(account) {
+                        if (account != null) Push.sync(this@MainActivity)
                     }
                     LaunchedEffect(wanted.value) {
                         val (id, add) = wanted.value ?: return@LaunchedEffect
@@ -114,6 +129,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         poschte.store.start()
+        // Also picks up a permission that was just granted in the system settings.
+        poschte.scope.launch { Push.sync(this@MainActivity) }
     }
 
     override fun onStop() {
@@ -123,7 +140,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        link.value = intent.dataString
+        link.value = invitation(intent)
         read(intent)
     }
 }

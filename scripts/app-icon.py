@@ -20,8 +20,8 @@ LOGO = ROOT / "android/app/src/main/res/drawable-nodpi/logo.png"  # shown inside
 TROLLEY = ROOT / "android/app/src/main/res/drawable-nodpi/wagen.png"
 TROLLEY_NIGHT = ROOT / "android/app/src/main/res/drawable-night-nodpi/wagen.png"
 
-BACKGROUND = "#3A2A45"  # same as ic_background in values/themes.xml
-ORANGE, ORANGE_DARK = "#F4701B", "#D45A0C"
+BACKGROUND = "#0F5F63"  # same as ic_background in values/themes.xml
+BAG, FLAP = "#8FD9C4", "#62BFA7"  # mint, like the palette "bright and petrol"
 GREEN, GREEN_DARK = "#6FA34A", "#55823A"
 WHITE, CREAM = "#FFFFFF", "#FFF6E8"
 BREAD, CRUST = "#E2A04A", "#B9772B"
@@ -50,8 +50,8 @@ def trolley(line=WHITE, hub=BACKGROUND):
         'stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
         # bag with flap
         f'<path d="M350 360 L690 360 Q716 360 712 388 L666 700 Q662 724 638 724 L376 724 Q352 724 350 700 '
-        f'L322 388 Q320 360 350 360 Z" fill="{ORANGE}"/>',
-        f'<path d="M322 388 Q320 360 350 360 L690 360 Q716 360 712 388 L702 456 L330 456 Z" fill="{ORANGE_DARK}"/>',
+        f'L322 388 Q320 360 350 360 Z" fill="{BAG}"/>',
+        f'<path d="M322 388 Q320 360 350 360 L690 360 Q716 360 712 388 L702 456 L330 456 Z" fill="{FLAP}"/>',
         f'<rect x="478" y="436" width="76" height="46" rx="23" fill="{CREAM}"/>',
         # wheel and stand
         f'<circle cx="640" cy="742" r="72" fill="{line}"/>',

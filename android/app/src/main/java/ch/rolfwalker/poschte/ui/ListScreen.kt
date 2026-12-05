@@ -1,5 +1,6 @@
 package ch.rolfwalker.poschte.ui
 
+import androidx.compose.foundation.BorderStroke
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Image
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.Box
@@ -41,7 +41,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import ch.rolfwalker.poschte.R
 import ch.rolfwalker.poschte.core.Entry
@@ -119,8 +118,8 @@ fun ListScreen(selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit,
             title = group?.name ?: if (list == null) "Poschte!" else "Privat",
             onTitle = onGroup,
             trailing = {
-                if (group == null) TextButton(onClick = onGroup) { Text("Gruppen", color = Color.White) }
-                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen", tint = Color.White) }
+                if (group == null) TextButton(onClick = onGroup) { Text("Gruppen") }
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
             },
             beside = {
                 if (list?.groupId != null) {
@@ -133,8 +132,9 @@ fun ListScreen(selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit,
                             }
                         },
                         shape = RoundedCornerShape(50),
-                        color = if (iAmThere) Brand.lemon else Color.White.copy(alpha = 0.16f),
-                        contentColor = if (iAmThere) Brand.night else Color.White,
+                        color = if (iAmThere) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = if (iAmThere) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
                         modifier = Modifier.padding(end = 8.dp),
                     ) {
                         Text(
@@ -238,7 +238,6 @@ fun ListScreen(selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit,
             Button(
                 onClick = { onSelect(list.id); onAdd() },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Brand.carrot, contentColor = Color.White),
             ) {
                 Icon(Icons.Filled.Add, null)
                 Spacer(Modifier.width(8.dp))

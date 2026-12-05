@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { transaction } from './db.ts';
 import { ApiError, createInvite, hashSecret, inviteLink, newId, newSecret, nowIso, qrPath } from './core.ts';
+import { KINDS, type Notifier } from './notify.ts';
+import { allowedEndpoint } from './push.ts';
 import type { Hub } from './realtime.ts';
 
 const MAX_GROUPS_PER_USER = 20;
@@ -10,7 +12,7 @@ const MAX_ITEMS_PER_LIST = 500;
 const BOUGHT_HISTORY = 50;
 
 export interface Session { userId: string; deviceId: string }
-export interface Context { db: DatabaseSync; hub: Hub; publicUrl: string }
+export interface Context { db: DatabaseSync; hub: Hub; publicUrl: string; notify: Notifier }
 type Body = Record<string, unknown>;
 type Row = Record<string, any>;
 
@@ -406,7 +408,7 @@ export const routes: Route[] = [
     const list = requireList(db, params[0]!, session!.userId);
     const itemId = params[1]!.toLowerCase();
     if (!UUID.test(itemId)) throw new ApiError(400, 'invalid', 'Ungültige Artikel-ID.');
-    transaction(db, () => {
+    const news = transaction(db, () => {
       const current = db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
       if (current && current.list_id !== list.id) throw notFound();
       const f = itemFields(body, current);
@@ -425,8 +427,12 @@ export const routes: Route[] = [
            id, list_id, added_by, added_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         ).run(...values, itemId, list.id, session!.userId, nowIso());
       }
+      return { added: !current, urgent: !!f.urgent && !current?.urgent };
     });
-    return publishItem(ctx, list, itemId);
+    const item = publishItem(ctx, list, itemId);
+    if (news.added) ctx.notify.added(session!.userId, list, itemId);
+    if (news.urgent) ctx.notify.urgent(session!.userId, list, itemId);
+    return item;
   }),
 
   /** Abhaken (bought=true) oder zurück auf die Liste (bought=false). */
@@ -454,7 +460,52 @@ export const routes: Route[] = [
     const since = nowIso();
     ctx.db.prepare('INSERT INTO shopping (user_id, list_id, since) VALUES (?, ?, ?)').run(session!.userId, list.id, since);
     ctx.hub.send(audience(ctx.db, list), { type: 'shopping', userId: session!.userId, listId: list.id, since });
+    ctx.notify.shopping(session!.userId, list);
   }),
 
-  route('DELETE', '/api/shopping', (ctx, { session }) => stopShopping(ctx, session!.userId)),
+  route('DELETE', '/api/shopping', (ctx, { session }) => {
+    const current = ctx.db.prepare(
+      'SELECT l.*, s.since FROM shopping s JOIN lists l ON l.id = s.list_id WHERE s.user_id = ?',
+    ).get(session!.userId);
+    stopShopping(ctx, session!.userId);
+    if (current) ctx.notify.done(session!.userId, current, String(current.since));
+  }),
+
+  /** Was dieses Gerät für Benachrichtigungen braucht und was es gewählt hat. */
+  route('GET', '/api/push', ({ db, notify }, { session }) => {
+    const row = db.prepare('SELECT * FROM push WHERE device_id = ?').get(session!.deviceId);
+    return {
+      firebase: notify.push.firebase,
+      vapidKey: notify.push.vapidKey,
+      kinds: row ? Object.fromEntries(KINDS.map((k) => [k, !!row[k]])) : null,
+    };
+  }),
+
+  /** Anmelden oder Auswahl ändern: kind «fcm» mit token, «web» mit endpoint, p256dh und auth. */
+  route('PUT', '/api/push', ({ db }, { body, session }) => {
+    const kind = text(body, 'kind', 3);
+    let target: string;
+    if (kind === 'fcm') target = text(body, 'token', 4096);
+    else if (kind === 'web') {
+      const sub = { endpoint: text(body, 'endpoint', 1000), p256dh: text(body, 'p256dh', 100), auth: text(body, 'auth', 50) };
+      if (!allowedEndpoint(sub.endpoint)) throw new ApiError(400, 'invalid', 'Unbekannter Push-Dienst.');
+      if (!/^B[A-Za-z0-9_-]{86}$/.test(sub.p256dh) || !/^[A-Za-z0-9_-]{22}$/.test(sub.auth)) {
+        throw new ApiError(400, 'invalid', 'Ungültiger Schlüssel.');
+      }
+      target = JSON.stringify(sub);
+    } else throw new ApiError(400, 'invalid', 'Unbekannte Art.');
+    const defaults: Record<string, boolean> = { shopping: true, urgent: true, added: false, done: false };
+    const values = KINDS.map((k) => flag(body, k, defaults[k]!));
+    transaction(db, () => {
+      // Dieselbe Adresse gehört nur dem Gerät, das sie zuletzt gemeldet hat.
+      db.prepare('DELETE FROM push WHERE device_id = ? OR target = ?').run(session!.deviceId, target);
+      db.prepare(
+        `INSERT INTO push (device_id, kind, target, ${KINDS.join(', ')}, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).run(session!.deviceId, kind, target, ...values, nowIso());
+    });
+  }),
+
+  route('DELETE', '/api/push', ({ db }, { session }) => {
+    db.prepare('DELETE FROM push WHERE device_id = ?').run(session!.deviceId);
+  }),
 ];

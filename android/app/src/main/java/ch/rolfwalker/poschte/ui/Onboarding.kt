@@ -17,8 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,7 +70,6 @@ fun Onboarding(onDone: () -> Unit) {
         Button(
             onClick = { if (last) onDone() else scope.launch { state.animateScrollToPage(state.currentPage + 1) } },
             modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 20.dp).height(54.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Brand.carrot, contentColor = Color.White),
         ) { Text(if (last) "Los geht’s" else "Weiter") }
     }
     }

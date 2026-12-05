@@ -5,6 +5,8 @@
     <!-- For updates from inside the app; Android still asks before installing. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <queries>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
@@ -33,6 +35,16 @@
                 <data android:scheme="poschte" android:host="join" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".push.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Nothing goes to Google before the server has said which project to use. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
 
         <receiver
             android:name=".widget.ListWidgetReceiver"

@@ -1,0 +1,157 @@
+<!doctype html><meta charset='utf-8'><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,Roboto,Helvetica,sans-serif;color:#2E1A47;background:#E9E4EE;width:1760px;padding:30px 24px}
+.row4{display:flex;gap:32px}
+figure{width:404px}
+figcaption{font-size:17px;line-height:1.45;margin-top:16px;padding:0 6px}
+figcaption b{display:block;font-size:20px;margin-bottom:4px}
+.phone{width:404px;height:858px;border:7px solid #17101F;border-radius:48px;overflow:hidden;background:#FFF9EF;position:relative}
+.head{background:#3A2A45;color:#fff;padding:0 18px 10px}
+.status{display:flex;justify-content:space-between;font-size:12px;padding:10px 8px 8px;opacity:.85}
+.brand{display:flex;align-items:center;gap:10px;height:46px}
+.logo{width:42px;height:42px;border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.word{font-family:'Arial Rounded MT Bold',sans-serif;font-size:25px}
+.word i{font-style:normal;color:#F4701B}
+.right{margin-left:auto;display:flex;align-items:center}
+.right .av{margin-left:-8px;border:2px solid #3A2A45}
+.av{border-radius:50%}
+.plate img,.cat div img{border-radius:12px}
+.cat div{background-clip:border-box}
+.gear{font-size:22px;margin-left:12px}
+.title{font-family:'Arial Rounded MT Bold',sans-serif;font-size:31px;margin-top:8px}
+/* the market stall awning: the one decoration that repeats on every screen */
+.awning{height:22px;background:radial-gradient(circle at 22px 0,#F4701B 21px,transparent 22px) 0 0/88px 22px repeat-x,
+  radial-gradient(circle at 22px 0,#FFD84D 21px,transparent 22px) 44px 0/88px 22px repeat-x}
+.chips{display:flex;gap:8px;padding:8px 14px;white-space:nowrap;overflow:hidden}
+.chip{border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600;background:#EFE6F6}
+.chip.on{background:#F4701B;color:#fff}
+.progress{margin:2px 14px 4px;background:#fff;border-radius:20px;padding:12px 16px 16px}
+.progress .row{display:flex;justify-content:space-between;font-size:13px;align-items:baseline}
+.progress .row b{font-size:18px}
+.bar{height:12px;border-radius:6px;background:#EFE6F6;margin-top:16px;position:relative}
+.fill{height:12px;border-radius:6px;background:#1F7A50}
+.bar img{position:absolute;top:-12px;width:34px;height:34px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:6px 14px}
+.tile{border-radius:18px;min-height:104px;display:flex;flex-direction:column;align-items:center;padding:7px 2px;position:relative}
+.plate{width:58px;height:58px;border-radius:18px;background:#fff;display:flex;align-items:center;justify-content:center}
+.tile span{font-size:12px;font-weight:700;margin-top:5px;text-align:center}
+.tile small{font-size:11px;opacity:.7}
+.flag{position:absolute;top:5px;right:7px;width:19px;height:19px;border-radius:50%;background:#E2432F;color:#fff;font-size:13px;text-align:center;line-height:19px}
+.receipt{position:absolute;left:0;right:0;bottom:74px;background:#fff;border-radius:24px 24px 0 0;padding:12px 18px;font-size:14px}
+.receipt div{display:flex;align-items:center;gap:8px;margin-top:7px;color:#6B6478}
+.receipt em{margin-left:auto;font-style:normal;font-weight:600;color:#2E1A47}
+.button{position:absolute;left:16px;right:16px;bottom:14px;height:52px;border-radius:26px;background:#F4701B;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(244,112,27,.35)}
+.slim{padding-bottom:14px}
+.search{display:flex;align-items:center;gap:10px;font-size:20px}
+.search div{flex:1;background:#fff;color:#6B6478;border-radius:26px;padding:14px 18px;font-size:16px}
+.cats{display:flex;justify-content:space-between;padding:6px 14px 2px}
+.cat{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:700;gap:4px}
+.cat div{width:54px;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;border:3px solid transparent}
+.cat p{width:42px;height:42px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center}
+.cat.on div{border-color:#F4701B}
+.aisle{font-weight:800;font-size:15px;padding:10px 18px 2px;display:flex;align-items:center;gap:8px}
+.aisle span{width:14px;height:14px;border-radius:5px;display:inline-block;filter:saturate(1.7) brightness(.85)}
+.done{text-align:center;padding:4px 18px}
+.done img{width:100%;border-radius:26px;height:236px;object-fit:cover}
+.done h3{font-family:'Arial Rounded MT Bold',sans-serif;font-size:25px;margin-top:12px}
+.done p{font-size:14px;color:#6B6478;margin-top:4px}
+.quick{padding-top:16px}.quick>b{padding:0 18px;font-size:15px}
+.card{margin:8px 14px;background:#fff;border-radius:20px;padding:12px 16px;overflow:hidden}
+.card.art{padding:0;height:150px}.card.art img{width:100%;height:150px;object-fit:cover}
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.cardhead b{font-size:19px}.cardhead span{font-size:13px;color:#6B6478}
+.member{display:flex;align-items:center;gap:12px;padding:5px 0}
+.member b{display:block;font-size:15px}.member small{font-size:12px;color:#6B6478}
+
+@font-face{font-family:Varela;src:url(../android/app/src/main/res/font/varela_round.ttf)}
+body{width:1360px;padding:26px 40px;background:#E9E6EE}
+.row3{display:flex;gap:34px}
+.word,.title{font-family:Varela,sans-serif;font-weight:400}
+.phone{height:800px}
+.gear{margin-left:auto}
+.title{display:flex;justify-content:space-between;align-items:center;font-size:30px;margin-top:10px}
+.shop{font-size:13px;border-radius:20px;padding:9px 14px}
+.pills{display:flex;gap:7px;margin-top:10px}
+.pill{display:flex;align-items:center;gap:6px;border-radius:18px;padding:4px 11px 4px 4px;font-size:13px;font-weight:600}
+.bar img{top:-13px;width:30px;height:30px;border-radius:9px}
+.progress{margin-top:6px}
+
+/* A: the aubergine stays, ends in one large curve instead of the awning */
+.a .head{border-radius:0 0 34px 34px;padding-bottom:16px}
+.a .word i{color:#FF6A9E}
+.a .shop,.a .pill{background:rgba(255,255,255,.14)}
+.a .chips{padding-top:12px}
+.a .chip.on,.a .button{background:#C92A62;color:#fff}
+.a .button{box-shadow:0 6px 16px rgba(201,42,98,.3)}
+
+/* B: no colour block at all, the page starts white; petrol carries the actions */
+.b{background:#F4F8F7;color:#10302F}
+.b .head{background:#F4F8F7;color:#10302F}
+.b .word{font-size:21px} .b .word i{color:#0E7C7B}
+.b .logo{width:34px;height:34px;box-shadow:none}
+.b .title{font-size:42px;margin-top:14px}
+.b .shop{background:#fff;box-shadow:0 0 0 1.5px #0E7C7B inset;color:#0E7C7B}
+.b .pill{background:#fff}
+.b .chips{padding-top:10px}
+.b .chip{background:#E2EDEB}
+.b .chip.on,.b .button{background:#0E7C7B;color:#fff}
+.b .fill{background:#0E7C7B}
+.b .button{box-shadow:0 6px 16px rgba(14,124,123,.3)}
+
+/* C: the header floats as a card in blueberry blue */
+.c{background:#F6F5FC;color:#1F2354}
+.c .head{background:#3446A6;margin:0 10px;border-radius:30px;padding:0 14px 14px;position:relative;top:8px}
+.c .status{padding-left:4px}
+.c .word i{color:#C9A6F5}
+.c .shop,.c .pill{background:rgba(255,255,255,.17)}
+.c .chips{padding-top:20px}
+.c .chip{background:#E6E4F6}
+.c .chip.on,.c .button{background:#3446A6;color:#fff}
+.c .fill{background:#7238A8}
+.c .button{box-shadow:0 6px 16px rgba(52,70,166,.3)}
+</style><div class='row3'><figure><div class="phone a">
+<div class="head">
+  <div class="status"><span>18:30</span><span>●●● ▮</span></div>
+  <div class="brand"><img class="logo" src="bilder/konzept-a.png"><div class="word">Poschte<i>!</i></div><span class="gear">⚙</span></div>
+  <div class="title">Familie<span class="shop">Ich bin im Laden</span></div>
+  <div class="pills"><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:24px;height:24px">Anna</span><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:24px;height:24px">Peter</span><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:24px;height:24px">Lea</span></div>
+</div>
+<div class="chips"><span class="chip on">Coop</span><span class="chip">Migros</span><span class="chip">Baumarkt</span></div>
+<div class="progress"><div class="row"><b>7 noch zu holen</b><span>3 von 10 im Wägeli</span></div>
+  <div class="bar"><div class="fill" style="width:30%"></div><img src="bilder/konzept-a.png" style="left:calc(30% - 15px)"></div></div>
+<div class="grid">
+  <div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/ruebli.webp" style="width:50px;height:50px"></div><span>Rüebli</span><small>1 kg</small></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/banane.webp" style="width:50px;height:50px"></div><span>Bananen</span></div><div class="tile" style="background:#D6F0C8"><b class="flag">!</b><div class="plate"><img src="../android/app/src/main/assets/artikel/tomate.webp" style="width:50px;height:50px"></div><span>Tomaten</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/gurke.webp" style="width:50px;height:50px"></div><span>Gurke</span></div>
+  <div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:50px;height:50px"></div><span>Brot</span><small>dunkel</small></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/milch.webp" style="width:50px;height:50px"></div><span>Milch</span><small>2 l</small></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/eier.webp" style="width:50px;height:50px"></div><span>Eier</span><small>6</small></div><div class="tile" style="background:#F6D9EE"><div class="plate"><img src="../android/app/src/main/assets/artikel/schoggi.webp" style="width:50px;height:50px"></div><span>Schoggi</span></div>
+</div>
+<div class="button">＋ Artikel hinzufügen</div>
+</div><figcaption><b>A. Zwetschge und Himbeere</b>Am nächsten beim Heutigen: Aubergine bleibt, Himbeer statt Orange.</figcaption></figure><figure><div class="phone b">
+<div class="head">
+  <div class="status"><span>18:30</span><span>●●● ▮</span></div>
+  <div class="brand"><img class="logo" src="bilder/konzept-b.png"><div class="word">Poschte<i>!</i></div><span class="gear">⚙</span></div>
+  <div class="title">Familie<span class="shop">Ich bin im Laden</span></div>
+  <div class="pills"><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:24px;height:24px">Anna</span><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:24px;height:24px">Peter</span><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:24px;height:24px">Lea</span></div>
+</div>
+<div class="chips"><span class="chip on">Coop</span><span class="chip">Migros</span><span class="chip">Baumarkt</span></div>
+<div class="progress"><div class="row"><b>7 noch zu holen</b><span>3 von 10 im Wägeli</span></div>
+  <div class="bar"><div class="fill" style="width:30%"></div><img src="bilder/konzept-b.png" style="left:calc(30% - 15px)"></div></div>
+<div class="grid">
+  <div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/ruebli.webp" style="width:50px;height:50px"></div><span>Rüebli</span><small>1 kg</small></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/banane.webp" style="width:50px;height:50px"></div><span>Bananen</span></div><div class="tile" style="background:#D6F0C8"><b class="flag">!</b><div class="plate"><img src="../android/app/src/main/assets/artikel/tomate.webp" style="width:50px;height:50px"></div><span>Tomaten</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/gurke.webp" style="width:50px;height:50px"></div><span>Gurke</span></div>
+  <div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:50px;height:50px"></div><span>Brot</span><small>dunkel</small></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/milch.webp" style="width:50px;height:50px"></div><span>Milch</span><small>2 l</small></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/eier.webp" style="width:50px;height:50px"></div><span>Eier</span><small>6</small></div><div class="tile" style="background:#F6D9EE"><div class="plate"><img src="../android/app/src/main/assets/artikel/schoggi.webp" style="width:50px;height:50px"></div><span>Schoggi</span></div>
+</div>
+<div class="button">＋ Artikel hinzufügen</div>
+</div><figcaption><b>B. Hell und Petrol</b>Ganz anders: kein Farbblock oben, grosser Titel, viel Weiss. Ruhig.</figcaption></figure><figure><div class="phone c">
+<div class="head">
+  <div class="status"><span>18:30</span><span>●●● ▮</span></div>
+  <div class="brand"><img class="logo" src="bilder/konzept-c.png"><div class="word">Poschte<i>!</i></div><span class="gear">⚙</span></div>
+  <div class="title">Familie<span class="shop">Ich bin im Laden</span></div>
+  <div class="pills"><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:24px;height:24px">Anna</span><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:24px;height:24px">Peter</span><span class="pill"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:24px;height:24px">Lea</span></div>
+</div>
+<div class="chips"><span class="chip on">Coop</span><span class="chip">Migros</span><span class="chip">Baumarkt</span></div>
+<div class="progress"><div class="row"><b>7 noch zu holen</b><span>3 von 10 im Wägeli</span></div>
+  <div class="bar"><div class="fill" style="width:30%"></div><img src="bilder/konzept-c.png" style="left:calc(30% - 15px)"></div></div>
+<div class="grid">
+  <div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/ruebli.webp" style="width:50px;height:50px"></div><span>Rüebli</span><small>1 kg</small></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/banane.webp" style="width:50px;height:50px"></div><span>Bananen</span></div><div class="tile" style="background:#D6F0C8"><b class="flag">!</b><div class="plate"><img src="../android/app/src/main/assets/artikel/tomate.webp" style="width:50px;height:50px"></div><span>Tomaten</span></div><div class="tile" style="background:#D6F0C8"><div class="plate"><img src="../android/app/src/main/assets/artikel/gurke.webp" style="width:50px;height:50px"></div><span>Gurke</span></div>
+  <div class="tile" style="background:#FFE2B8"><div class="plate"><img src="../android/app/src/main/assets/artikel/brot.webp" style="width:50px;height:50px"></div><span>Brot</span><small>dunkel</small></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/milch.webp" style="width:50px;height:50px"></div><span>Milch</span><small>2 l</small></div><div class="tile" style="background:#D3E9FB"><div class="plate"><img src="../android/app/src/main/assets/artikel/eier.webp" style="width:50px;height:50px"></div><span>Eier</span><small>6</small></div><div class="tile" style="background:#F6D9EE"><div class="plate"><img src="../android/app/src/main/assets/artikel/schoggi.webp" style="width:50px;height:50px"></div><span>Schoggi</span></div>
+</div>
+<div class="button">＋ Artikel hinzufügen</div>
+</div><figcaption><b>C. Heidelbeere</b>Der Kopf schwebt als blaue Karte, Violett am Wägeli.</figcaption></figure></div>

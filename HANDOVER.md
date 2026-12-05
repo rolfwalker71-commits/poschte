@@ -23,7 +23,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   `poschte fehlende` listet selbst erfasste Artikel ohne Bild.
   **Geprüft:** Server- und Android-Tests; im verkleinerten Release-Build im Emulator Beitritt, neue Bilder, Suche, eigener Artikel
   mit Platzhalter, Avatarwahl; `fehlende` gegen lokalen Server.
-  Veröffentlichung als GitHub-Release `app-0.1.1-2026120502` am 05.12.2026 freigegeben.
+  **Veröffentlicht** am 05.12.2026 als `app-0.1.1-2026120502` (APK + icon.png, Commit 696af88, Server-Image gebaut).
 
 ## Offene Punkte
 - **Proxmox aktualisieren** (`docker compose pull && docker compose up -d`), sonst lehnt der alte Server die Avatarwahl ab.
@@ -47,6 +47,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Empfehlung für 0.1.2: 1 und 2.
 
 ## Nächste Schritte
+0. Neues App-Icon: das heutige ist zu nah an Bring! (Vorschläge in Arbeit).
 1. Proxmox und die Handys auf 0.1.1 bringen, Update-Mechanismus dabei prüfen.
 2. Android 0.1.2: Widgets.
 3. PWA (je nach Entscheid), danach Extras: eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push.

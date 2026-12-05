@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 20:45
+Stand: 05.12.2026 21:03
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -56,13 +56,14 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   - Beobachtet: Beim allerersten Start nach der Installation sass die Seite im Simulator einmal um die Höhe der
     Statusleiste zu tief; die Höhenregel in `app.css` wurde danach angepasst, der Erststart **nicht** erneut geprüft.
 
-- **Neu am 05.12.2026:** Benachrichtigungen und neue Gestaltung (Server 0.3.0, Android 0.2.0 (2026120505))
+- **Neu am 05.12.2026:** Benachrichtigungen und neue Gestaltung (Server 0.3.0, Android 0.2.0 (2026120505)),
+  gepusht (Commit 673b0ce, Image gebaut) und als `app-0.2.0-2026120505` veröffentlicht (APK + icon.png, gleiche Signatur wie 0.1.3)
   - Benachrichtigungen (Firebase und Web Push), einstellbar in den Einstellungen; `mockups/07-meldungen.png`.
   - Gestaltung «Hell und Petrol» ohne Markise und Orange, App-Symbol und Widgetfarben angepasst.
   - Service Worker lädt beim Update am HTTP-Zwischenspeicher vorbei; Web-Push-Anmeldung bricht nach 20 s mit Meldung ab.
   - **Geprüft:** 40 Server-Tests, Typecheck, Android-Unit-Tests; im Emulator Aussehen der Meldung, «Artikel ergänzen»,
     Antippen, Einstellungen, neue Gestaltung hell und dunkel, verkleinerter Release-Build (Beitritt, Erlaubnisfrage,
-    Einstellungen). Im iPhone-17-Simulator Liste, Einstellungen, Statusleiste (hell), Erlaubnisfrage; im Browser dunkel.
+    Einstellungen; vor dem Release erneut: Beitritt, Artikel, Einstellungen ohne Firebase, kein Absturz). Im iPhone-17-Simulator Liste, Einstellungen, Statusleiste (hell), Erlaubnisfrage; im Browser dunkel.
   - **Nicht geprüft:** Zustellung über Firebase (noch kein Projekt), Anmeldung des Geräte-Tokens, Web Push (im Simulator
     antwortet Apples Dienst nicht), Widgets in den neuen Farben, echte Geräte.
   - Die Illustrationen (`art_*.jpg`) enthalten noch Orange; neu zeichnen kostet Higgsfield-Credits (vorher fragen).
@@ -81,8 +82,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
 ## Nächste Schritte
-1. Prüfen, dass Image und Release 0.2.0 online sind.
-2. Rolf: Firebase-Projekt anlegen und die zwei Dateien auf den Server legen (README «Benachrichtigungen»), Proxmox aktualisieren.
-3. Meldungen und Web-App an echten Geräten testen (Ultra, Flip, iPhone), Update-Mechanismus dabei prüfen.
-4. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
+1. Rolf: Firebase-Projekt anlegen und die zwei Dateien auf den Server legen (README «Benachrichtigungen»), Proxmox aktualisieren.
+2. Meldungen und Web-App an echten Geräten testen (Ultra, Flip, iPhone), Update-Mechanismus dabei prüfen.
+3. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
    eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Wear OS.

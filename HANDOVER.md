@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 21:03
+Stand: 05.12.2026 21:18
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -64,14 +64,14 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   - **Geprüft:** 40 Server-Tests, Typecheck, Android-Unit-Tests; im Emulator Aussehen der Meldung, «Artikel ergänzen»,
     Antippen, Einstellungen, neue Gestaltung hell und dunkel, verkleinerter Release-Build (Beitritt, Erlaubnisfrage,
     Einstellungen; vor dem Release erneut: Beitritt, Artikel, Einstellungen ohne Firebase, kein Absturz). Im iPhone-17-Simulator Liste, Einstellungen, Statusleiste (hell), Erlaubnisfrage; im Browser dunkel.
-  - **Nicht geprüft:** Zustellung über Firebase (noch kein Projekt), Anmeldung des Geräte-Tokens, Web Push (im Simulator
-    antwortet Apples Dienst nicht), Widgets in den neuen Farben, echte Geräte.
+  - **Live am 05.12.2026:** Server auf Proxmox aktualisiert, Firebase eingerichtet (Projekt `multiple-c08d8`, auch für
+    Circle und Wetter; Dateien nur im Volume `/data`). Rolf bestätigt: Android-Meldungen kommen an, Schalter sichtbar.
+  - **Nicht geprüft:** welche Meldungsarten und Geräte, Antippen und «Artikel ergänzen» auf echtem Handy, Web Push (im Simulator
+    antwortet Apples Dienst nicht), Widgets in den neuen Farben.
   - Die Illustrationen (`art_*.jpg`) enthalten noch Orange; neu zeichnen kostet Higgsfield-Credits (vorher fragen).
   - iPhone: Das Symbol auf dem Home-Bildschirm bleibt alt, bis man die Web-App neu hinzufügt (danach neue Einladung nötig).
 
 ## Offene Punkte
-- **Proxmox aktualisieren** (`docker compose pull && docker compose up -d`), sonst lehnt der alte Server die Avatarwahl ab.
-  Auch nötig für die Web-App. Keine neuen Einträge in docker-compose.yml oder .env.
 - iPhone-Grenzen der Web-App: keine Widgets, keine Vibration, kein Mikrofonknopf (Diktat der Tastatur).
 - Signierschlüssel `android/poschte-release.jks` und `android/keystore.properties` liegen nur lokal. **Rolf muss beide sichern.**
 - Auf echten Handys ungeprüft: QR-Scan, Spracheingabe, Vibration, Update-Installation (0.1.0 → 0.1.1 ist der erste Test),
@@ -82,7 +82,6 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
 ## Nächste Schritte
-1. Rolf: Firebase-Projekt anlegen und die zwei Dateien auf den Server legen (README «Benachrichtigungen»), Proxmox aktualisieren.
-2. Meldungen und Web-App an echten Geräten testen (Ultra, Flip, iPhone), Update-Mechanismus dabei prüfen.
-3. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
+1. Restliche Meldungsarten, Web-App an echten Geräten testen (Ultra, Flip, iPhone), Update-Mechanismus dabei prüfen.
+2. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
    eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Wear OS.

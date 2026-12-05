@@ -1,4 +1,4 @@
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { Session } from './api.ts';
@@ -11,13 +11,29 @@ export interface Hub {
 
 const PING_MS = 30_000;
 
+/**
+ * Browser können beim WebSocket keinen Authorization-Header setzen. Die Web-App schickt den
+ * Schlüssel darum als Unterprotokoll «bearer.<token>»; in der Adresse stünde er in Proxy-Logs.
+ */
+function authorization(request: IncomingMessage): string | undefined {
+  if (request.headers.authorization) return request.headers.authorization;
+  const token = String(request.headers['sec-websocket-protocol'] ?? '')
+    .split(',').map((p) => p.trim()).find((p) => p.startsWith('bearer.'));
+  return token && `Bearer ${token.slice('bearer.'.length)}`;
+}
+
 /** Verteilt Änderungen an alle verbundenen Geräte der betroffenen Personen. */
 export function createHub(server: Server, authenticate: (header: string | undefined) => Session | null): Hub {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 1024,
+    // Der Schlüssel selbst wird nie als Protokoll zurückgemeldet.
+    handleProtocols: (protocols) => (protocols.has('poschte') ? 'poschte' : false),
+  });
   const clients = new Map<WebSocket, Session & { alive: boolean }>();
 
   server.on('upgrade', (request, socket: Duplex, head) => {
-    const session = request.url === '/api/ws' ? authenticate(request.headers.authorization) : null;
+    const session = request.url === '/api/ws' ? authenticate(authorization(request)) : null;
     if (!session) {
       socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
       return;

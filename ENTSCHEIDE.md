@@ -6,7 +6,7 @@ Stand: 05.12.2026. Grundlage: [FRAGEBOGEN.md](FRAGEBOGEN.md). Wo keine Antwort k
 - Name: **Poschte!**
 - Repo: https://github.com/rolfwalker71-commits/poschte (öffentlich, Stand heute leer)
 - Server: https://poschte.rolfwalker.ch, Docker auf Proxmox, **Port 5211**, Image wird über GitHub Actions gebaut
-- Plattformen: **Android und iOS**
+- Plattformen: **Android (nativ) und iOS als PWA** (Web-App vom selben Server, entschieden am 05.12.2026)
 - Testgeräte: Samsung Galaxy Ultra und Flip, Android 17
 - Nutzer: mehrere Haushalte, **strikt voneinander getrennt**
 
@@ -44,9 +44,10 @@ Ins Repo gehören keine Geheimnisse: Signierschlüssel und Firebase-Dienstkonto 
 | Nur WebSocket | nur bei offener App | nur bei offener App | keine echten Mitteilungen |
 
 ## Technik (Vorschlag)
-- Android: Kotlin und Jetpack Compose. iOS: SwiftUI. Zwei native Apps, ein Server und eine Schnittstelle.
+- Android: Kotlin und Jetpack Compose. iPhone: PWA. Ein Server und eine Schnittstelle.
 - Server: ein Container, SQLite, REST und WebSocket; Datentrennung nach Haushalt/Gruppe auf dem Server erzwungen.
-- Updates: Android über GitHub-Releases, iOS über TestFlight.
+- Updates: Android über GitHub-Releases, PWA mit jedem Server-Update.
+- PWA-Anmeldung: Die Einladung wird erst in der App vom Home-Bildschirm eingelöst, nicht in Safari (getrennter Speicher).
 
 ## Artikelbilder (entschieden am 05.12.2026)
 - **Keine KI in der App**, kein Schlüssel auf dem Server.
@@ -55,7 +56,6 @@ Ins Repo gehören keine Geheimnisse: Signierschlüssel und Firebase-Dienstkonto 
   (`scripts/artikel-bilder.py`, Higgsfield) und in den Katalog aufnehmen; bestehende Artikel gleichen Namens erhalten das Bild von selbst.
 
 ## Offen
-- Zwei native Apps in Ordnung? iOS-Verteilung an andere Haushalte über TestFlight?
 - Push mit Firebase bestätigen.
 - Look and Feel ist abgenommen (05.12.2026).
 - Repo bleibt vorerst **öffentlich** (05.12.2026); Releases direkt in `poschte`, keine Lizenzdatei, keine Geheimnisse im Repo.

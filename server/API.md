@@ -11,7 +11,7 @@ Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Ap
 | `GET /api/sync` | | Alles Sichtbare: `me`, `groups`, `lists`, `items`, `shopping` |
 | `PATCH /api/me` | `name`, `avatar` | Eigener Name und Avatar (`m1`–`m5`, `f1`–`f5`, `b1`–`b5`, `g1`–`g5` oder leer); beides einzeln möglich |
 | `GET /api/devices`, `DELETE /api/devices/:id` | | Eigene Geräte |
-| `POST /api/devices/invite` | | QR für ein weiteres Gerät |
+| `POST /api/devices/invite` | | Einladung für ein weiteres Gerät |
 | `POST /api/groups` | `name` | Gruppe anlegen |
 | `PATCH`, `DELETE /api/groups/:id` | `name` | Umbenennen; Löschen nur Ersteller |
 | `DELETE /api/groups/:id/members/:userId` | | Austreten oder (Ersteller) entfernen |
@@ -23,11 +23,20 @@ Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Ap
 | `DELETE /api/items/:id` | | |
 | `PUT /api/shopping`, `DELETE /api/shopping` | `listId` | «Ich bin im Laden» |
 
+Beide Einladungs-Routen liefern neben `code`, `expiresAt` und `link` den QR-Code als `qr: { size, path }`
+(SVG-Pfad in Modul-Koordinaten).
+
 ## Echtzeit
 
-WebSocket `GET /api/ws` mit demselben `Authorization`-Header. Ereignisse:
+WebSocket `GET /api/ws` mit demselben `Authorization`-Header. Browser können keinen Header setzen: sie nennen
+die Unterprotokolle `poschte` und `bearer.<token>`, der Server antwortet nur mit `poschte`. Ereignisse:
 `ready`, `group`, `group_removed`, `list`, `list_removed`, `item`, `item_removed`,
 `shopping` (`since: null` heisst fertig). Schliesscode `4001`: Gerät gesperrt.
 
 Nach jedem Verbindungsaufbau `GET /api/sync` laden und den lokalen Stand ersetzen.
 Listen und Artikel einer entfernten Gruppe oder Liste lokal mitlöschen.
+
+## Web-App
+
+Derselbe Server liefert `/` (Web-App), `/join` (Einladungsseite) und ihre Dateien aus einer festen Liste
+(`src/static.ts`).

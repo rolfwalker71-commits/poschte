@@ -1,3 +1,6 @@
 services:
   poschte:
-    build: ./server
+    build:
+      context: ./server
+      additional_contexts:
+        app: ./android/app/src/main

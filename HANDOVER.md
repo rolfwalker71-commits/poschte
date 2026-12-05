@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 17:32
+Stand: 05.12.2026 18:05
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -38,19 +38,38 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   - **Nicht geprüft:** Listenauswahl beim Widget mit mehreren Listen, Offline-Nachsenden aus dem Widget, neuer Kopf bei
     der Anmeldung, Listenansicht (ohne Kacheln), echte Handys.
 
+- **Neu am 05.12.2026: Android nach 0.1.2, committet, noch nicht veröffentlicht** (kommt mit dem nächsten Release)
+  - Titelschrift Varela Round statt Fredoka (von Rolf gewählt); Fortschrittsbalken dünner, Wägeli freigestellt
+    (`wagen.png`, hell und dunkel, aus `scripts/app-icon.py`).
+  - Detailblatt eines Artikels (`ui/ListScreen.kt`, `EditSheet`) kompakt und gleich ganz offen, «Entfernen» neben «Speichern».
+  - **Geprüft:** Unit-Tests; Debug-Build im Emulator (Liste hell und dunkel, Detailblatt mit und ohne Tastatur).
+    Release-Build **nicht** geprüft.
+- **Neu am 05.12.2026: Web-App (PWA) fürs iPhone, Server 0.2.0, gepusht** (`server/web/`, `server/src/static.ts`)
+  - Gleiche Ansichten wie Android, Offline-Warteschlange, Echtzeit, Anmeldung durch Einfügen oder QR-Scan (jsQR),
+    neue Einladungsseite je Gerät.
+  - **Geprüft:** 31 Server-Tests und Typecheck; im Browser Anmeldung, Liste, Abhaken, Detailblatt, Artikelwahl,
+    Gruppen, Einladungs-QR, Einstellungen, Echtzeit, Dunkelmodus, Abhaken ohne Server mit Nachsenden.
+    Im iPhone-17-Simulator Einladung kopieren, «Zum Home-Bildschirm», Einfügen, Beitritt, Artikel, Detailblatt,
+    Start ohne Server (letzter Stand sichtbar).
+  - **Nicht geprüft:** echtes iPhone, QR-Scan mit Kamera, Teilen-Knopf, Anmeldung über https, Docker-Image-Bau
+    (kein Docker auf dem Mac), Web-App am Android-Handy.
+  - Beobachtet: Beim allerersten Start nach der Installation sass die Seite im Simulator einmal um die Höhe der
+    Statusleiste zu tief; die Höhenregel in `app.css` wurde danach angepasst, der Erststart **nicht** erneut geprüft.
+
 ## Offene Punkte
 - **Proxmox aktualisieren** (`docker compose pull && docker compose up -d`), sonst lehnt der alte Server die Avatarwahl ab.
-  Keine neuen Einträge in docker-compose.yml oder .env.
+  Auch nötig für die Web-App. Keine neuen Einträge in docker-compose.yml oder .env.
+- iPhone-Grenzen der Web-App: keine Widgets, keine Vibration, kein Mikrofonknopf (Diktat der Tastatur).
 - Signierschlüssel `android/poschte-release.jks` und `android/keystore.properties` liegen nur lokal. **Rolf muss beide sichern.**
 - Auf echten Handys ungeprüft: QR-Scan, Spracheingabe, Vibration, Update-Installation (0.1.0 → 0.1.1 ist der erste Test),
   Anmeldung per https. Ebenfalls ungeprüft: Listenansicht, Umbenennen/Löschen/Entfernen.
-- Rückfrage offen: **PWA statt nativer iOS-App** (Empfehlung: ja, nach Android). ENTSCHEIDE.md erst nach Zusage ändern.
 - Rückfrage offen: Dürfen Eingeladene selbst Gruppen anlegen und einladen (heute: ja)?
 - Rückfrage offen: Gilt Circles Regel «jeder Push bekommt ein Release» auch hier?
 - Ohne Bild bzw. nicht im Katalog: Rosé, Champagner, Aperitif/Spritz, Grappa, Kirsch, Tequila, Cognac, Tonic, Panaché.
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
 ## Nächste Schritte
-1. Proxmox (Stand 0.1.1) und die Handys (0.1.2) aktualisieren, Update-Mechanismus dabei prüfen.
-2. PWA (je nach Entscheid), danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das
-   zulässt), eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push, Wear OS.
+1. Proxmox aktualisieren, Web-App am echten iPhone testen.
+2. Android 0.1.3 veröffentlichen (vorher Release-Build im Emulator prüfen), Update-Mechanismus am Handy prüfen.
+3. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
+   eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push, Wear OS.

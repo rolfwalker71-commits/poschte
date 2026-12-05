@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { transaction } from './db.ts';
-import { ApiError, createInvite, hashSecret, inviteLink, newId, newSecret, nowIso } from './core.ts';
+import { ApiError, createInvite, hashSecret, inviteLink, newId, newSecret, nowIso, qrPath } from './core.ts';
 import type { Hub } from './realtime.ts';
 
 const MAX_GROUPS_PER_USER = 20;
@@ -222,6 +222,12 @@ function removeMember(ctx: Context, group: Row, userId: string) {
   publishGroup(ctx, String(group.id));
 }
 
+/** Antwort auf eine neue Einladung: Link und derselbe Link als QR-Code. */
+function inviteView(publicUrl: string, invite: { code: string; expiresAt: string }) {
+  const link = inviteLink(publicUrl, invite.code);
+  return { ...invite, link, qr: qrPath(link) };
+}
+
 // ---------- Artikel ----------
 
 function itemFields(body: Body, current?: Row) {
@@ -326,7 +332,7 @@ export const routes: Route[] = [
   /** QR-Code für ein weiteres Gerät derselben Person. */
   route('POST', '/api/devices/invite', ({ db, publicUrl }, { session }) => {
     const invite = createInvite(db, 'device', { userId: session!.userId, createdBy: session!.userId });
-    return { ...invite, link: inviteLink(publicUrl, invite.code) };
+    return inviteView(publicUrl, invite);
   }),
 
   route('POST', '/api/groups', (ctx, { body, session }) => {
@@ -365,7 +371,7 @@ export const routes: Route[] = [
   route('POST', '/api/groups/:id/invites', ({ db, publicUrl }, { params, session }) => {
     const group = requireMember(db, params[0]!, session!.userId);
     const invite = createInvite(db, 'group', { groupId: String(group.id), createdBy: session!.userId });
-    return { ...invite, link: inviteLink(publicUrl, invite.code) };
+    return inviteView(publicUrl, invite);
   }),
 
   /** Ohne groupId entsteht eine private Liste. */

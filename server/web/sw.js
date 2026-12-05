@@ -1,0 +1,41 @@
+// Damit die App ohne Empfang startet. Programm: zuerst vom Server (so ist es nach einem Update
+// sofort neu), sonst aus dem Speicher. Bilder und Schrift: aus dem Speicher, im Hintergrund erneuert.
+const CACHE = 'poschte-1';
+const SHELL = [
+  '/', '/app.css', '/manifest.webmanifest',
+  '/js/app.js', '/js/anmelden.js', '/js/artikel.js', '/js/gruppen.js', '/js/katalog.js', '/js/liste.js',
+  '/js/logik.js', '/js/store.js', '/js/ui.js',
+  '/schrift/varela_round.ttf', '/bilder/logo.png', '/bilder/wagen.png', '/bilder/nacht/wagen.png',
+  '/bilder/art_laden.jpg', '/bilder/art_willkommen.jpg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys()
+    .then((names) => Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+
+async function fetchAndKeep(request, key) {
+  const response = await fetch(request);
+  if (response.ok) await (await caches.open(CACHE)).put(key, response.clone());
+  return response;
+}
+
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  // Die Schnittstelle nie zwischenspeichern; die Einladungsseite braucht ohnehin Netz.
+  if (event.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/join') return;
+  const key = url.pathname;
+  if (/^\/(bilder|schrift|icons)\//.test(key)) {
+    const fresh = fetchAndKeep(event.request, key);
+    event.respondWith(caches.match(key).then((hit) => hit ?? fresh));
+    event.waitUntil(fresh.catch(() => {}));
+  } else {
+    event.respondWith(fetchAndKeep(event.request, key).catch(async () => (await caches.match(key)) ?? Response.error()));
+  }
+});

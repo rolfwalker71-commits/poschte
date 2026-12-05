@@ -1,6 +1,6 @@
 {
   "name": "poschte-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,9 +11,11 @@
     "dev": "node --experimental-strip-types --watch src/main.ts",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "cli": "node --experimental-strip-types src/cli.ts"
+    "cli": "node --experimental-strip-types src/cli.ts",
+    "katalog": "node --experimental-strip-types tools/katalog.ts"
   },
   "dependencies": {
+    "jsqr": "1.4.0",
     "qrcode": "^1.5.4",
     "ws": "^8.23.1"
   },

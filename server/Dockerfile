@@ -12,6 +12,12 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
+COPY web ./web
+# Bilder und Schrift der Web-App stammen aus der Android-App (Build-Kontext «app»).
+COPY --from=app assets ./app-src/assets
+COPY --from=app res/drawable-nodpi ./app-src/res/drawable-nodpi
+COPY --from=app res/drawable-night-nodpi ./app-src/res/drawable-night-nodpi
+COPY --from=app res/font ./app-src/res/font
 RUN mkdir /data && chown node:node /data
 USER node
 VOLUME /data

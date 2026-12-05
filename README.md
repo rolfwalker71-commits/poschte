@@ -1,6 +1,12 @@
 # Poschte!
 
-Gemeinsame Einkaufsliste ohne Werbung. Stand: Server in Betrieb, Android-App in Version 0.1 (noch ohne Release), iPhone folgt.
+Gemeinsame Einkaufsliste ohne Werbung: eigener Server, Android-App (GitHub-Releases) und Web-App fürs iPhone.
+
+## Auf dem iPhone installieren
+
+1. Einladungslink in Safari öffnen und «Einladung kopieren» antippen.
+2. «Teilen» (je nach iPhone im Menü neben der Adresse) → «Mehr anzeigen» → «Zum Home-Bildschirm».
+3. Poschte! über das neue Symbol öffnen → «Einladung einfügen».
 
 ## Server installieren (Proxmox, Docker)
 
@@ -47,6 +53,8 @@ cd server && npm test && npm run typecheck
 ```
 
 Schnittstelle: [server/API.md](server/API.md)
+
+Image lokal bauen: `docker compose -f docker-compose.build.yml up --build`
 
 ## Android-App
 

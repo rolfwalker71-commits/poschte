@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import QRCode from 'qrcode';
 
 export const INVITE_HOURS = 24;
 export type InviteType = 'new' | 'group' | 'device';
@@ -35,6 +36,16 @@ export function createInvite(
 
 /** Der Code steht hinter «#», damit er nie in Server- oder Proxy-Logs landet. */
 export const inviteLink = (publicUrl: string, code: string): string => `${publicUrl}/join#${code}`;
+
+/** Der QR-Code als SVG-Pfad (ein Quadrat je Modul), damit die Web-App keinen Erzeuger braucht. */
+export function qrPath(text: string): { size: number; path: string } {
+  const { size, data } = QRCode.create(text, { errorCorrectionLevel: 'M' }).modules;
+  let path = '';
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) if (data[y * size + x]) path += `M${x} ${y}h1v1h-1z`;
+  }
+  return { size, path };
+}
 
 /**
  * Selbst erfasste Artikel (ohne Katalogbild), häufigste zuerst, damit man dafür Bilder zeichnen kann.

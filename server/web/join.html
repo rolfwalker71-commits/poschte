@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3A2A45">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poschte!">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Poschte! Einladung</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<div id="app" class="einladung">
+<header>
+  <div class="kopf">
+    <div class="marke"><img class="logo" src="/bilder/logo.png" alt=""><span class="wort">Poschte<i>!</i></span></div>
+    <div class="titelzeile"><h1>Du bist eingeladen</h1></div>
+  </div>
+  <div class="markise" aria-hidden="true"></div>
+</header>
+<main class="rollt">
+  <p id="wozu">Diese Einladung gilt einmal und läuft nach 24 Stunden ab.</p>
+
+  <section id="iphone" hidden>
+    <ol class="schritte">
+      <li><b>Einladung kopieren</b><button class="gross kopieren" type="button">Einladung kopieren</button></li>
+      <li>In Safari auf <b>Teilen</b> tippen, dann <b>Zum Home-Bildschirm</b> und <b>Hinzufügen</b>.
+        <small>«Teilen» steckt je nach iPhone im Menü neben der Adresse; «Zum Home-Bildschirm» erscheint unter «Mehr anzeigen».</small></li>
+      <li><b>Poschte!</b> über das neue Symbol öffnen und dort einfügen.</li>
+    </ol>
+    <p class="leise">Hier in Safari wird noch nicht angemeldet, damit die Einladung gültig bleibt.</p>
+  </section>
+
+  <section id="android" hidden>
+    <p>Installiere zuerst die App «Poschte!» und öffne dann die Einladung.</p>
+    <a class="gross" id="oeffnen">In der App öffnen</a>
+    <a class="rand" href="https://github.com/rolfwalker71-commits/poschte/releases/latest">App für Android herunterladen</a>
+    <button class="text kopieren" type="button">Link kopieren</button>
+    <p class="leise">Klappt der Knopf nicht, füge den Link beim Start der App unter «Einladungslink einfügen» ein.</p>
+  </section>
+
+  <section id="computer" hidden>
+    <a class="gross" id="browser">Im Browser öffnen</a>
+    <button class="rand kopieren" type="button">Link kopieren</button>
+    <p class="leise">Am Handy? Öffne dort denselben Link.</p>
+  </section>
+</main>
+</div>
+<script type="module" src="/js/einladung.js"></script>
+</html>

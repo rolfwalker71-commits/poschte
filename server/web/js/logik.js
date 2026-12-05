@@ -1,0 +1,140 @@
+// Daten und Regeln ohne Oberfläche, dieselben wie in der Android-App (core/). Läuft auch in Node (Tests).
+import { aisles, basics, groups, other, pictures } from './katalog.js';
+
+// ---------- Katalog ----------
+
+/** Dateiname des Bildes, dieselbe Regel wie in Catalog.kt. */
+const picture = (name) => pictures[name] ?? name.toLowerCase()
+  .replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue')
+  .replaceAll('é', 'e').replaceAll('è', 'e').replaceAll('î', 'i')
+  .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+
+export const categories = [...groups.map(([category]) => category), 'Andere'];
+export const entries = groups.flatMap(([category, names]) => names.map((name) => ({ name, category, image: picture(name) })));
+export { aisles };
+export const aisle = (category) => aisles.find((a) => a.category === category) ?? other;
+
+const fold = (text) => text.trim().toLowerCase()
+  .replaceAll('ä', 'a').replaceAll('ö', 'o').replaceAll('ü', 'u').replaceAll('é', 'e').replaceAll('è', 'e');
+const loose = (text) => fold(text).replaceAll('ue', 'u').replaceAll('ae', 'a').replaceAll('oe', 'o');
+
+/** Treffer am Wortanfang zuerst; «ruebli» findet «Rüebli». */
+export function search(query) {
+  const q = loose(query);
+  if (!q) return entries;
+  return entries.filter((e) => loose(e.name).includes(q))
+    .sort((a, b) => Number(loose(b.name).startsWith(q)) - Number(loose(a.name).startsWith(q)));
+}
+
+export const exact = (name) => entries.find((e) => fold(e.name) === fold(name));
+
+// ---------- Stand ----------
+
+export const emptySnapshot = () => ({ me: null, groups: [], lists: [], items: [], shopping: [] });
+
+const upsert = (all, one) =>
+  all.some((x) => x.id === one.id) ? all.map((x) => (x.id === one.id ? one : x)) : [...all, one];
+
+export const withItem = (s, item) => ({ ...s, items: upsert(s.items, item) });
+export const withoutItem = (s, id) => ({ ...s, items: s.items.filter((i) => i.id !== id) });
+export const withList = (s, list) => ({ ...s, lists: upsert(s.lists, list) });
+export const withoutList = (s, id) => ({
+  ...s,
+  lists: s.lists.filter((l) => l.id !== id),
+  items: s.items.filter((i) => i.listId !== id),
+  shopping: s.shopping.filter((x) => x.listId !== id),
+});
+export const withoutGroup = (s, id) => s.lists.filter((l) => l.groupId === id)
+  .reduce((next, l) => withoutList(next, l.id), { ...s, groups: s.groups.filter((g) => g.id !== id) });
+
+/** Eine Änderung, die der Server noch nicht hat. */
+export function applyOp(s, op) {
+  if (op.type === 'delete') return withoutItem(s, op.itemId);
+  if (op.type === 'put') {
+    if (!s.lists.some((l) => l.id === op.item.listId)) return s;
+    const old = s.items.find((i) => i.id === op.item.id);
+    // Ob etwas gekauft ist, gehört nicht zum Anlegen oder Ändern.
+    return withItem(s, { ...op.item, boughtBy: old?.boughtBy ?? null, boughtAt: old?.boughtAt ?? null });
+  }
+  const item = s.items.find((i) => i.id === op.itemId);
+  if (!item || op.bought === !!item.boughtAt) return s;
+  return withItem(s, { ...item, boughtBy: op.bought ? op.by : null, boughtAt: op.bought ? op.at : null });
+}
+
+export const view = (cache) => cache.pending.reduce(applyOp, cache.server);
+
+export const person = (s, userId) =>
+  s.groups.flatMap((g) => g.members).find((m) => m.id === userId) ?? (s.me?.id === userId ? s.me : null);
+export const personName = (s, userId) => person(s, userId)?.name ?? 'Jemand';
+
+export const openItems = (s, listId) => s.items.filter((i) => i.listId === listId && !i.boughtAt);
+export const boughtItems = (s, listId) => s.items.filter((i) => i.listId === listId && i.boughtAt)
+  .sort((a, b) => b.boughtAt.localeCompare(a.boughtAt));
+
+/** Die Kategorien geben die Reihenfolge der Gänge, Dringendes steht darin zuerst. */
+export function sortOpen(items) {
+  const place = (i) => { const n = categories.indexOf(i.category); return n < 0 ? 99 : n; };
+  return [...items].sort((a, b) => place(a) - place(b) || Number(!!b.urgent) - Number(!!a.urgent)
+    || String(a.addedAt).localeCompare(String(b.addedAt)));
+}
+
+export const details = (item, urgent = true) => [
+  item.quantity, item.note, urgent && item.urgent ? 'dringend' : '', item.offer ? 'Aktion' : '',
+  item.optional ? 'wenn’s passt' : '',
+].filter(Boolean).join(', ');
+
+/** Was diese Liste am häufigsten kauft, aufgefüllt mit dem Üblichen. */
+export function frequent(s, listId, count) {
+  const byName = new Map();
+  for (const item of boughtItems(s, listId)) {
+    const key = item.name.toLowerCase();
+    const found = byName.get(key) ?? { times: 0, entry: { name: item.name, category: item.category, image: item.catalogKey } };
+    found.times++;
+    byName.set(key, found);
+  }
+  const often = [...byName.entries()].sort((a, b) => b[1].times - a[1].times || a[0].localeCompare(b[0]))
+    .map(([, v]) => v.entry);
+  const seen = new Set();
+  const open = new Set(openItems(s, listId).map((i) => i.name.toLowerCase()));
+  return [...often, ...basics.map(exact).filter(Boolean)]
+    .filter((e) => !seen.has(e.name.toLowerCase()) && seen.add(e.name.toLowerCase()))
+    .slice(0, count)
+    .map((entry) => ({ entry, onList: open.has(entry.name.toLowerCase()) }));
+}
+
+// ---------- Datum und Zeit ----------
+
+const two = (n) => String(n).padStart(2, '0');
+const parse = (iso) => { const d = new Date(iso ?? ''); return Number.isNaN(d.getTime()) ? null : d; };
+const day = (d) => `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`;
+const clock = (d) => `${two(d.getHours())}:${two(d.getMinutes())}`;
+
+export const date = (iso) => { const d = parse(iso); return d ? day(d) : ''; };
+export const dateTime = (iso) => { const d = parse(iso); return d ? `${day(d)} ${clock(d)}` : ''; };
+/** «18:30» für heute, sonst «05.12.2026 18:30». */
+export function moment(iso, now = new Date()) {
+  const d = parse(iso);
+  if (!d) return '';
+  return day(d) === day(now) ? clock(d) : `${day(d)} ${clock(d)}`;
+}
+export function recent(iso, hours, now = new Date()) {
+  const d = parse(iso);
+  return !!d && d.getTime() > now.getTime() - hours * 3_600_000;
+}
+
+// ---------- Einladung ----------
+
+/** https://<server>/join#<code>. Gibt { server, code } zurück oder null. */
+export function parseJoinLink(text) {
+  try {
+    const url = new URL(String(text).trim());
+    const code = url.hash.slice(1);
+    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) return null;
+    // Keine Benutzerangaben: «https://poschte.example.ch@boese.example» darf nicht vertraut wirken.
+    if (url.username || url.password || url.pathname !== '/join') return null;
+    return /^[A-Za-z0-9_-]{10,100}$/.test(code) ? { server: url.origin, code } : null;
+  } catch {
+    return null;
+  }
+}

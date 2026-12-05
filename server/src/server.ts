@@ -3,22 +3,10 @@ import type { DatabaseSync } from 'node:sqlite';
 import { authenticate, routes, type Context } from './api.ts';
 import { ApiError } from './core.ts';
 import { createHub } from './realtime.ts';
+import { createStatic } from './static.ts';
 
 const MAX_BODY = 16 * 1024;
 const PUBLIC_PER_MINUTE = 30;
-
-const JOIN_PAGE = `<!doctype html><html lang="de-CH"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>Poschte! Einladung</title>
-<style>body{font:17px/1.5 system-ui;background:#E6F5E9;color:#2E1A47;max-width:28rem;margin:3rem auto;padding:0 1rem}</style>
-<h1>Du bist eingeladen</h1>
-<p>Installiere zuerst die App «Poschte!» und öffne dann die Einladung:</p>
-<p><a id="open" hidden style="display:inline-block;background:#2E1A47;color:#fff;padding:.8rem 1.4rem;border-radius:2rem;text-decoration:none">In der App öffnen</a></p>
-<p><a href="https://github.com/rolfwalker71-commits/poschte/releases/latest">App für Android herunterladen</a></p>
-<p>Klappt der Knopf nicht, füge diesen Link beim Start der App unter «Einladungslink einfügen» ein.
-Er gilt einmal und läuft nach 24 Stunden ab.</p>
-<script>if(location.hash.length>1){const a=document.getElementById('open');
-a.href='poschte://join?server='+location.origin+location.hash;a.hidden=false}</script></html>`;
 
 async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
@@ -50,6 +38,7 @@ export function createApp(options: { db: DatabaseSync; publicUrl: string; trustP
   const server = createServer();
   const hub = createHub(server, (header) => authenticate(db, header));
   const context: Context = { db, hub, publicUrl: options.publicUrl };
+  const webApp = createStatic();
 
   // Bremse für die Routen ohne Anmeldung, pro IP und Minute.
   const hits = new Map<string, number>();
@@ -64,11 +53,7 @@ export function createApp(options: { db: DatabaseSync; publicUrl: string; trustP
   server.on('request', async (request, response) => {
     const path = (request.url ?? '/').split('?')[0]!;
     try {
-      if (request.method === 'GET' && path === '/join') {
-        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' });
-        response.end(JOIN_PAGE);
-        return;
-      }
+      if (webApp(request, response, path)) return;
       let params: string[] = [];
       const match = routes.find((r) => {
         const found = r.method === request.method ? path.match(r.pattern) : null;

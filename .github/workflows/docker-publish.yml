@@ -3,7 +3,14 @@ name: Server-Image nach GHCR
 on:
   push:
     branches: [main]
-    paths: ["server/**", ".github/workflows/docker-publish.yml"]
+    paths:
+      - "server/**"
+      - ".github/workflows/docker-publish.yml"
+      # Die Web-App nutzt Bilder, Schrift und Katalog der Android-App.
+      - "android/app/src/main/assets/**"
+      - "android/app/src/main/res/drawable*nodpi/**"
+      - "android/app/src/main/res/font/**"
+      - "android/app/src/main/java/ch/rolfwalker/poschte/core/**"
   workflow_dispatch:
 
 env:
@@ -52,6 +59,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: ./server
+          build-contexts: app=./android/app/src/main
           platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

@@ -3,12 +3,19 @@
 Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDOVER.md.
 
 ## Befehle (in server/)
-`npm run dev` (Port 5211), `npm test`, `npm run typecheck`, `npm run cli -- einladung`
+`npm run dev` (Port 5211), `npm test`, `npm run typecheck`, `npm run cli -- einladung`, `npm run katalog`
 
 ## Architektur
 - Node 22 ohne Framework, `node:sqlite`, `ws`. TypeScript läuft ohne Build (nur löschbare Syntax).
 - `src/api.ts` Routen und Zugriffsregeln, `src/db.ts` Migrationen (nur anhängen), `src/realtime.ts` Verteilung.
 - Jeder Zugriff geht über `requireMember`/`requireList`/`requireItem`; Fremdes ergibt 404. Neue Routen mit Test dafür.
+
+## Web-App fürs iPhone (in server/web/)
+- Reine ES-Module ohne Build; strenge CSP (`src/static.ts`), Oberfläche nur über Textknoten (`js/ui.js`, kein innerHTML).
+- `js/logik.js` spiegelt die Regeln aus Android `core/`; nach Änderungen an Catalog/Aisle/Frequent `npm run katalog` (Test prüft es).
+- Bilder und Schrift liegen nur in `android/app/src/main/`; Docker holt sie über den Build-Kontext `app`.
+- Neue Dateien der Oberfläche in `sw.js` (SHELL) eintragen. Ansichten bei Änderungen in Android und Web nachziehen.
+- Test: `PUBLIC_URL=http://localhost:5297` (nur localhost darf http), Installation im iPhone-Simulator über Safari.
 
 ## Android (in android/, Vorbild: Circle)
 `./gradlew testDebugUnitTest assembleDebug` (Java 21), `sh scripts/build-apk.sh`, `sh scripts/release.sh`.
@@ -18,7 +25,7 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 - Test: Debug-Build erlaubt http nur zu `10.0.2.2` (lokaler Server mit `PUBLIC_URL=http://10.0.2.2:5299`). Keine Testkonten auf dem Produktivserver.
 - Vor einem Release den verkleinerten Release-Build im Emulator prüfen. Vorhandene AVDs nur mit `-read-only` starten.
 - App-Icon (Poschtiwägeli, bewusst keine Einkaufstasche: zu nah an Bring!): `python3 scripts/app-icon.py`, nicht von Hand ändern.
-- Gestaltung (Vorlage `mockups/05-farbe.png`): `ui/Header.kt` Kopf mit Markise, `core/Aisle.kt` Farbe und Bild je Gang (App und Widgets), neben jedem Avatar steht der Name. Titelschrift Fredoka (`res/font/`, Lizenz in `assets/lizenzen/`).
+- Gestaltung (Vorlage `mockups/05-farbe.png`): `ui/Header.kt` Kopf mit Markise, `core/Aisle.kt` Farbe und Bild je Gang (App und Widgets), neben jedem Avatar steht der Name. Titelschrift Varela Round (`res/font/`, Lizenz in `assets/lizenzen/`); sie hat nur einen Schnitt, deshalb `FontSynthesis.None`.
 - `widget/` Glance-Widgets; Schreiben läuft über die Warteschlange im `Store`. R8: Keep-Regel für `ActionCallback` nicht entfernen.
 
 ## Grenzen

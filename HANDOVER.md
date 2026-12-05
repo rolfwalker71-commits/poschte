@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 18:05
+Stand: 05.12.2026 18:12
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -38,12 +38,12 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   - **Nicht geprüft:** Listenauswahl beim Widget mit mehreren Listen, Offline-Nachsenden aus dem Widget, neuer Kopf bei
     der Anmeldung, Listenansicht (ohne Kacheln), echte Handys.
 
-- **Neu am 05.12.2026: Android nach 0.1.2, committet, noch nicht veröffentlicht** (kommt mit dem nächsten Release)
+- **Android 0.1.3 (2026120504)**, veröffentlicht am 05.12.2026 als `app-0.1.3-2026120504` (APK + icon.png)
   - Titelschrift Varela Round statt Fredoka (von Rolf gewählt); Fortschrittsbalken dünner, Wägeli freigestellt
     (`wagen.png`, hell und dunkel, aus `scripts/app-icon.py`).
   - Detailblatt eines Artikels (`ui/ListScreen.kt`, `EditSheet`) kompakt und gleich ganz offen, «Entfernen» neben «Speichern».
   - **Geprüft:** Unit-Tests; Debug-Build im Emulator (Liste hell und dunkel, Detailblatt mit und ohne Tastatur).
-    Release-Build **nicht** geprüft.
+    Verkleinerter Release-Build (zum Testen mit lokalem http gebaut): Beitritt, Artikel, Detailblatt, Menge speichern.
 - **Neu am 05.12.2026: Web-App (PWA) fürs iPhone, Server 0.2.0, gepusht** (`server/web/`, `server/src/static.ts`)
   - Gleiche Ansichten wie Android, Offline-Warteschlange, Echtzeit, Anmeldung durch Einfügen oder QR-Scan (jsQR),
     neue Einladungsseite je Gerät.
@@ -69,7 +69,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Mac hatte am 05.12.2026 nur 11 GB frei: kein eigener Emulator, `travelbuddy_phone -read-only` benutzt.
 
 ## Nächste Schritte
-1. Proxmox aktualisieren, Web-App am echten iPhone testen.
-2. Android 0.1.3 veröffentlichen (vorher Release-Build im Emulator prüfen), Update-Mechanismus am Handy prüfen.
+1. Proxmox aktualisieren (Image mit der Web-App ist gebaut), Web-App am echten iPhone testen.
+2. Handys auf 0.1.3 aktualisieren, Update-Mechanismus dabei prüfen.
 3. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
    eigene Artikelbilder, Vorlagen, Gang-Reihenfolge je Laden, Kundenkarten, Push, Wear OS.

@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 21:44
+Stand: 05.12.2026 21:46
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -71,7 +71,8 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
   - Die Illustrationen (`art_*.jpg`) enthalten noch Orange; neu zeichnen kostet Higgsfield-Credits (vorher fragen).
   - iPhone: Das Symbol auf dem Home-Bildschirm bleibt alt, bis man die Web-App neu hinzufügt (danach neue Einladung nötig).
 
-- **05.12.2026: Server 0.4.0, Android 0.3.0 (2026120506)**
+- **05.12.2026: Server 0.4.0, Android 0.3.0 (2026120506)**, veröffentlicht als `app-0.3.0-2026120506`
+    (APK + icon.png, Commit 376b795, Server-Image gebaut)
   - «Nicht gefunden» (Detailblatt, Meldung an die anderen), «Ich gehe um …» (Knopf neben den Namen), Verlauf (Uhr-Symbol oben).
   - Offene Artikel als Einkaufszettel (`ui/Note.kt`, `.zettel` im Web); Kacheln nur noch per Einstellung `kacheln`.
   - Artikelwahl bleibt offen: Antippen und Eingabetaste schreiben sofort; «Dazuschreiben …» auf dem Zettel.

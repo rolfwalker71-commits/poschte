@@ -13,6 +13,7 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 ## Android (in android/, Vorbild: Circle)
 `./gradlew testDebugUnitTest assembleDebug` (Java 21), `sh scripts/build-apk.sh`, `sh scripts/release.sh`.
 - `core/` Daten und Logik (`Store`: letzter Serverstand plus Warteschlange, `Catalog` Artikel), `ui/` Oberflächen, `update/` GitHub-Updater.
+- Artikelbilder: `assets/artikel/*.webp`, erzeugt mit `scripts/artikel-bilder.py` (Higgsfield, kostet Credits: vorher fragen). Ein Test verlangt für jeden Katalogartikel ein Bild.
 - Code-Kommentare und Commits für Android auf Englisch, Oberfläche Deutsch.
 - Test: Debug-Build erlaubt http nur zu `10.0.2.2` (lokaler Server mit `PUBLIC_URL=http://10.0.2.2:5299`). Keine Testkonten auf dem Produktivserver.
 - Vor einem Release den verkleinerten Release-Build im Emulator prüfen. Vorhandene AVDs nur mit `-read-only` starten.

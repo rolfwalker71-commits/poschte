@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import { WebSocket } from 'ws';
-import { createInvite, formatDateTime } from '../src/core.ts';
+import { createInvite, formatDateTime, itemsWithoutPicture } from '../src/core.ts';
 import { openDatabase } from '../src/db.ts';
 import { createApp } from '../src/server.ts';
 
@@ -116,6 +116,41 @@ describe('Anmeldung', () => {
     assert.equal((await call('DELETE', `/api/devices/${second.deviceId}`, anna.token)).status, 204);
     assert.equal(await socket.closed, 4001);
     assert.equal((await call('GET', '/api/sync', second.token)).status, 401);
+  });
+});
+
+describe('Profil', () => {
+  it('speichert den Avatar, zeigt ihn der Gruppe und lehnt Unbekanntes ab', async () => {
+    const anna = await household('Anna');
+    const ben = await member(anna, 'Ben');
+    const socket = await listen(ben.token);
+
+    const changed = await call('PATCH', '/api/me', anna.token, { avatar: 'f3' });
+    assert.deepEqual(changed.data, { id: anna.userId, name: 'Anna', avatar: 'f3' });
+    await until(() => socket.events.some((e) => e.type === 'group'
+      && e.group.members.some((m: any) => m.id === anna.userId && m.avatar === 'f3')));
+
+    // Ein neuer Name lässt den Avatar stehen.
+    assert.equal((await call('PATCH', '/api/me', anna.token, { name: 'Anne' })).data.avatar, 'f3');
+    assert.equal((await call('PATCH', '/api/me', anna.token, { avatar: 'x9' })).status, 400);
+    assert.equal((await call('PATCH', '/api/me', anna.token, { avatar: '' })).data.avatar, '');
+    socket.ws.close();
+  });
+});
+
+describe('Artikel ohne Bild', () => {
+  it('listet selbst erfasste aus Gruppenlisten, ohne private', async () => {
+    const anna = await household('Anna');
+    const hidden = (await call('POST', '/api/lists', anna.token, { name: 'Geheim' })).data;
+    const put = (list: string, body: object) => call('PUT', `/api/lists/${list}/items/${randomUUID()}`, anna.token, body);
+    await put(anna.listId, { name: 'Sauerteigstarter', category: 'Andere' });
+    await put(anna.listId, { name: 'sauerteigstarter', category: 'Andere' });
+    await put(anna.listId, { name: 'Milch', catalogKey: 'milch' });
+    await put(hidden.id, { name: 'Überraschung' });
+
+    const found = itemsWithoutPicture(db);
+    assert.deepEqual(found.find((i) => i.name === 'Sauerteigstarter'), { name: 'Sauerteigstarter', category: 'Andere', count: 2 });
+    assert.ok(!found.some((i) => i.name === 'Milch' || i.name === 'Überraschung'));
   });
 });
 

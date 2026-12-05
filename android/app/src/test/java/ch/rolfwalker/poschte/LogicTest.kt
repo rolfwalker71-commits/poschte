@@ -6,6 +6,7 @@ import ch.rolfwalker.poschte.core.Catalog
 import ch.rolfwalker.poschte.core.Item
 import ch.rolfwalker.poschte.core.JoinLink
 import ch.rolfwalker.poschte.core.Op
+import ch.rolfwalker.poschte.core.Person
 import ch.rolfwalker.poschte.core.ShopList
 import ch.rolfwalker.poschte.core.Snapshot
 import ch.rolfwalker.poschte.core.parseRelease
@@ -13,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class LogicTest {
     private val code = "AbCdEf012345-_xyz"
@@ -48,6 +50,16 @@ class LogicTest {
         assertEquals("Härdöpfel", Catalog.search("härd").first().name)
         assertTrue(Catalog.entries.size >= 250)
         assertEquals(Catalog.entries.size, Catalog.entries.map { it.category to it.name }.toSet().size)
+    }
+
+    @Test fun everyCatalogItemHasAPicture() {
+        val missing = Catalog.entries.filter { !File("src/main/assets/artikel/${it.image}.webp").exists() }
+        assertEquals(emptyList<String>(), missing.map { it.name })
+    }
+
+    @Test fun everyAvatarHasAPicture() {
+        assertEquals(20, Person.avatars.size)
+        assertTrue(Person.avatars.all { File("src/main/assets/avatare/$it.webp").exists() })
     }
 
     @Test fun findsTheApkOfARelease() {

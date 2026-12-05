@@ -3,6 +3,10 @@ package ch.rolfwalker.poschte.ui
 import android.content.Intent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,6 +107,7 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
     val me = context.poschte.session.account.collectAsState().value?.userId
     var ask by remember { mutableStateOf<Ask?>(null) }
     var invite by remember { mutableStateOf<Invite?>(null) }
+    var pickAvatar by remember { mutableStateOf(false) }
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
@@ -117,7 +122,13 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
                 group.members.forEach { member ->
                     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.medium) {
                         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Avatar(member.name)
+                            if (member.id == me) {
+                                Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Bild wählen") { pickAvatar = true }) {
+                                    Avatar(member.name, member.avatar, 44.dp)
+                                }
+                            } else {
+                                Avatar(member.name, member.avatar, 44.dp)
+                            }
                             Column(Modifier.weight(1f)) {
                                 Text(if (member.id == me) "${member.name} (du)" else member.name, fontWeight = FontWeight.Bold)
                                 if (member.id == group.ownerId) Text("Gruppe erstellt", style = MaterialTheme.typography.bodySmall)
@@ -185,6 +196,13 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
         ) { run { store.request("DELETE", "/api/groups/${current.groupId}/members/${current.userId}") } }
     }
     invite?.let { InviteDialog(it, "Jemanden einladen") { invite = null } }
+    if (pickAvatar) {
+        val own = data.groups.flatMap { it.members }.firstOrNull { it.id == me }
+        AvatarDialog(own?.name.orEmpty(), own?.avatar.orEmpty(), onDismiss = { pickAvatar = false }) { key ->
+            pickAvatar = false
+            scope.launch { store.request("PATCH", "/api/me") { put("avatar", key) } }
+        }
+    }
 }
 
 @Composable

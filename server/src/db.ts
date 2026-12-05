@@ -74,6 +74,8 @@ const MIGRATIONS: string[] = [
     since TEXT NOT NULL
   );
   `,
+  // Gewähltes Avatarbild; leer = Anfangsbuchstabe.
+  `ALTER TABLE users ADD COLUMN avatar TEXT NOT NULL DEFAULT '';`,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

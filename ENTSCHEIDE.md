@@ -20,7 +20,7 @@ Stand: 05.12.2026. Grundlage: [FRAGEBOGEN.md](FRAGEBOGEN.md). Wo keine Antwort k
 - Onboarding und Infokarten mit Higgsfield-Bildern
 - Läden: Migros, Coop, Aldi, Lidl, Manor und weitere (selbst erfassbar)
 - Artikelwahl mit Suche und Kategorien, mehrere Artikel auf einmal
-- Fehlende Artikel: Bild per KI im gleichen Stil
+- Fehlende Artikel: Platzhalterbild, Bilder später gesammelt nachzeichnen (keine KI in der App)
 - Nicht dabei: Rezepte, Preise, Home Assistant, Bring!-Import, Werbung
 - Später: Wear OS, wiederkehrende Artikel
 
@@ -48,14 +48,11 @@ Ins Repo gehören keine Geheimnisse: Signierschlüssel und Firebase-Dienstkonto 
 - Server: ein Container, SQLite, REST und WebSocket; Datentrennung nach Haushalt/Gruppe auf dem Server erzwungen.
 - Updates: Android über GitHub-Releases, iOS über TestFlight.
 
-## KI-Artikelbilder (Vorschlag)
-- Nur der Server ruft den Bilddienst auf; der Schlüssel liegt nie in App oder Repo.
-- Stilvorlage ist ein **einzelnes** Artikelbild (mit dem ganzen Bogen wurden Fremdartikel mitkopiert).
-- Vorschau mit «Übernehmen» oder «Neues Bild»; Rückfall: Foto oder Buchstaben-Kachel.
-- Bild wird gespeichert und nur innerhalb des Haushalts geteilt.
-- Tageslimit pro Haushalt (z. B. 10), abschaltbar. An den Dienst geht nur der Artikelname samt Kategorie.
-- Anbieter: **OpenAI API** (Schlüssel vorhanden, als `OPENAI_API_KEY` in der `.env` auf Proxmox). Modell im Server einstellbar.
-- Verworfen: Gemini API (ca. US$ 0.03 bis 0.13 pro Bild laut Drittquellen) oder Higgsfield API (Guthaben separat vom Abo, laut Drittquellen). Das CLI-Login gehört nicht auf den Server.
+## Artikelbilder (entschieden am 05.12.2026)
+- **Keine KI in der App**, kein Schlüssel auf dem Server.
+- Selbst erfasste Artikel zeigen ein neutrales Platzhalterbild.
+- Über die Zeit sammeln: `docker compose exec poschte poschte fehlende`. Danach in einem Rutsch zeichnen
+  (`scripts/artikel-bilder.py`, Higgsfield) und in den Katalog aufnehmen; bestehende Artikel gleichen Namens erhalten das Bild von selbst.
 
 ## Offen
 - Zwei native Apps in Ordnung? iOS-Verteilung an andere Haushalte über TestFlight?

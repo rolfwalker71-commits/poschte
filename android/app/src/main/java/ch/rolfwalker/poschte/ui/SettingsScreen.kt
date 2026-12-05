@@ -2,6 +2,8 @@ package ch.rolfwalker.poschte.ui
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,6 +61,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     var tiles by remember { mutableStateOf(prefs.getBoolean("tiles", true)) }
     var invite by remember { mutableStateOf<Invite?>(null) }
     var rename by remember { mutableStateOf(false) }
+    var pickAvatar by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     val name = cache.server.me?.name.orEmpty()
 
@@ -69,6 +72,15 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            val avatar = cache.server.me?.avatar.orEmpty()
+            Row(
+                Modifier.fillMaxWidth().clickable(onClickLabel = "Bild wählen") { pickAvatar = true },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Avatar(name, avatar, 64.dp)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { pickAvatar = true }) { Text("Bild wählen") }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Dein Name: $name", Modifier.weight(1f))
                 TextButton(onClick = { rename = true }) { Text("Ändern") }
@@ -95,6 +107,10 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     invite?.let { InviteDialog(it, "Weiteres Gerät") { invite = null } }
+    if (pickAvatar) AvatarDialog(name, cache.server.me?.avatar.orEmpty(), onDismiss = { pickAvatar = false }) { key ->
+        pickAvatar = false
+        scope.launch { store.request("PATCH", "/api/me") { put("avatar", key) } }
+    }
     if (rename) NameDialog("Dein Name", name, onDismiss = { rename = false }) { value ->
         rename = false
         scope.launch { store.request("PATCH", "/api/me") { put("name", value) } }

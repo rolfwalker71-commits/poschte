@@ -1,7 +1,7 @@
 /** Verwaltung direkt im Container; es gibt bewusst keine Admin-Schnittstelle im Netz. */
 import QRCode from 'qrcode';
 import { config } from './config.ts';
-import { createInvite, formatDateTime, inviteLink } from './core.ts';
+import { createInvite, formatDateTime, inviteLink, itemsWithoutPicture } from './core.ts';
 import { openDatabase } from './db.ts';
 
 const [command, argument] = process.argv.slice(2);
@@ -47,6 +47,13 @@ switch (command) {
     break;
   }
 
+  case 'fehlende': {
+    const items = itemsWithoutPicture(db);
+    if (!items.length) console.log('Keine selbst erfassten Artikel ohne Bild.');
+    for (const item of items) console.log(`${item.count}x\t${item.name}\t${item.category}`);
+    break;
+  }
+
   case 'sicherung': {
     const target = argument ?? `${config.dbPath}.sicherung`;
     db.prepare('VACUUM INTO ?').run(target);
@@ -55,6 +62,6 @@ switch (command) {
   }
 
   default:
-    console.log('Befehle: einladung | personen | geraet <personen-id> | sperren <geraete-id> | sicherung [datei]');
+    console.log('Befehle: einladung | personen | geraet <personen-id> | sperren <geraete-id> | fehlende | sicherung [datei]');
 }
 db.close();

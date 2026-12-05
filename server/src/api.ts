@@ -84,7 +84,7 @@ function groupView(db: DatabaseSync, group: Row) {
     name: group.name,
     ownerId: group.owner_id,
     members: db.prepare(
-      `SELECT u.id, u.name, m.joined_at AS joinedAt FROM memberships m JOIN users u ON u.id = m.user_id
+      `SELECT u.id, u.name, u.avatar, m.joined_at AS joinedAt FROM memberships m JOIN users u ON u.id = m.user_id
        WHERE m.group_id = ? ORDER BY m.joined_at, u.id`,
     ).all(group.id),
   };
@@ -124,7 +124,7 @@ function snapshot(db: DatabaseSync, userId: string) {
     'SELECT * FROM items WHERE list_id = ? AND bought_at IS NOT NULL ORDER BY bought_at DESC LIMIT ?',
   );
   return {
-    me: db.prepare('SELECT id, name FROM users WHERE id = ?').get(userId),
+    me: db.prepare('SELECT id, name, avatar FROM users WHERE id = ?').get(userId),
     groups: groups.map((g) => groupView(db, g)),
     lists: lists.map(listView),
     items: lists.flatMap((l) => [...open.all(l.id), ...bought.all(l.id, BOUGHT_HISTORY)].map(itemView)),
@@ -298,12 +298,17 @@ export const routes: Route[] = [
 
   route('GET', '/api/sync', ({ db }, { session }) => snapshot(db, session!.userId)),
 
+  /** Name und Avatar, einzeln oder zusammen. */
   route('PATCH', '/api/me', (ctx, { body, session }) => {
-    const name = text(body, 'name', 40);
-    ctx.db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, session!.userId);
+    const current = ctx.db.prepare('SELECT name, avatar FROM users WHERE id = ?').get(session!.userId)!;
+    const name = text(body, 'name', 40, String(current.name)) || String(current.name);
+    // Die Bilder stecken in den Apps; leer heisst Anfangsbuchstabe.
+    const avatar = text(body, 'avatar', 2, String(current.avatar));
+    if (!/^([mfbg][1-5])?$/.test(avatar)) throw new ApiError(400, 'invalid', 'Unbekannter Avatar.');
+    ctx.db.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').run(name, avatar, session!.userId);
     ctx.db.prepare('SELECT group_id FROM memberships WHERE user_id = ?').all(session!.userId)
       .forEach((m) => publishGroup(ctx, String(m.group_id)));
-    return { id: session!.userId, name };
+    return { id: session!.userId, name, avatar };
   }),
 
   route('GET', '/api/devices', ({ db }, { session }) => ({

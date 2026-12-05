@@ -106,7 +106,7 @@ fun ListScreen(selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Row(Modifier.clickable(onClick = onGroup), horizontalArrangement = Arrangement.spacedBy((-8).dp)) {
-                group?.members?.take(4)?.forEach { Avatar(it.name, 34.dp) }
+                group?.members?.take(4)?.forEach { Avatar(it.name, it.avatar, 34.dp) }
                 if (group == null) TextButton(onClick = onGroup) { Text("Gruppen") }
             }
             IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
@@ -237,7 +237,7 @@ private fun Tile(item: Item, onTap: () -> Unit, onLong: () -> Unit) {
                 .fillMaxWidth().heightIn(min = 128.dp).padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ItemImage(item.name, item.catalogKey, item.category, 66.dp)
+            ItemImage(item.name, item.catalogKey, 66.dp)
             Text(item.name, Modifier.padding(top = 4.dp), style = tileName, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val info = details(item)
             if (info.isNotEmpty()) {
@@ -257,7 +257,7 @@ private fun Line(item: Item, onTap: () -> Unit, onLong: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ItemImage(item.name, item.catalogKey, item.category, 46.dp)
+            ItemImage(item.name, item.catalogKey, 46.dp)
             Column(Modifier.weight(1f)) {
                 Text(item.name, fontWeight = FontWeight.Bold)
                 val info = details(item)
@@ -295,7 +295,7 @@ private fun EditSheet(item: Item, onClose: () -> Unit, onSave: (Item) -> Unit, o
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ItemImage(item.name, item.catalogKey, item.category, 52.dp)
+                ItemImage(item.name, item.catalogKey, 52.dp)
                 Text(item.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             OutlinedTextField(quantity, { quantity = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Menge") }, singleLine = true)

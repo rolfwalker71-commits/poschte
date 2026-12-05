@@ -31,6 +31,7 @@ docker compose exec poschte poschte einladung
 | `personen` | Personen, Gruppen und Geräte anzeigen |
 | `geraet <personen-id>` | Neue Anmeldung bei verlorenem Handy |
 | `sperren <geraete-id>` | Gerät sperren |
+| `fehlende` | Selbst erfasste Artikel ohne Bild (aus Gruppenlisten), häufigste zuerst |
 | `sicherung /data/sicherung.db` | Konsistente Kopie der Datenbank (Ziel darf noch nicht existieren) |
 
 Aktualisieren: `docker compose pull && docker compose up -d`

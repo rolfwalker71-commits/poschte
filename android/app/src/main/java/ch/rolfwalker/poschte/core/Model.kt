@@ -2,7 +2,12 @@ package ch.rolfwalker.poschte.core
 
 import kotlinx.serialization.Serializable
 
-@Serializable data class Person(val id: String, val name: String)
+@Serializable data class Person(val id: String, val name: String, val avatar: String = "") {
+    companion object {
+        /** Pictures in assets/avatare: men, women, boys, girls. */
+        val avatars = listOf("m", "f", "b", "g").flatMap { group -> (1..5).map { "$group$it" } }
+    }
+}
 
 @Serializable data class Group(val id: String, val name: String, val ownerId: String, val members: List<Person> = emptyList())
 

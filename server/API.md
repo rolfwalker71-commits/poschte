@@ -9,7 +9,7 @@ Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Ap
 | `POST /api/invites/preview` | `code` | Art und Gruppe der Einladung (ohne Anmeldung) |
 | `POST /api/invites/redeem` | `code`, `name`, `deviceName`, `groupName` | Einlösen; liefert `token`. Mit Anmeldung nur Gruppenbeitritt (`token: null`) |
 | `GET /api/sync` | | Alles Sichtbare: `me`, `groups`, `lists`, `items`, `shopping` |
-| `PATCH /api/me` | `name` | Eigener Name |
+| `PATCH /api/me` | `name`, `avatar` | Eigener Name und Avatar (`m1`–`m5`, `f1`–`f5`, `b1`–`b5`, `g1`–`g5` oder leer); beides einzeln möglich |
 | `GET /api/devices`, `DELETE /api/devices/:id` | | Eigene Geräte |
 | `POST /api/devices/invite` | | QR für ein weiteres Gerät |
 | `POST /api/groups` | `name` | Gruppe anlegen |

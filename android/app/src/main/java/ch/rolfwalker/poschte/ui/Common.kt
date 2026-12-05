@@ -3,14 +3,30 @@ package ch.rolfwalker.poschte.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import ch.rolfwalker.poschte.core.Person
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,34 +56,44 @@ import ch.rolfwalker.poschte.core.Catalog
 /** Long German words in narrow tiles: hyphenate and keep the two lines close. */
 val tileName = TextStyle(lineHeight = 17.sp, hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph, localeList = LocaleList("de-CH"))
 
-private val loaded = HashMap<String, Bitmap?>()
-
-private fun picture(context: Context, key: String): Bitmap? = loaded.getOrPut(key) {
-    runCatching { context.assets.open("artikel/$key.png").use(BitmapFactory::decodeStream) }.getOrNull()
+/** Decoded pictures, at most 24 MiB of them: there are a few hundred. */
+private val loaded = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
 }
+
+private fun picture(context: Context, path: String): Bitmap? = loaded[path]
+    ?: runCatching { context.assets.open("$path.webp").use(BitmapFactory::decodeStream) }.getOrNull()
+        ?.also { loaded.put(path, it) }
 
 private val letterColors = listOf(Brand.leaf, Brand.carrot, Color(0xFF6D4A9A), Color(0xFF2F6F9F), Color(0xFFB0413E))
 
-/** The picture of an item on a white card, or its first letter in a colour per category. */
+/** The picture of an item on a white card, or a placeholder. */
 @Composable
-fun ItemImage(name: String, catalogKey: String, category: String, size: Dp) {
+fun ItemImage(name: String, catalogKey: String, size: Dp) {
     val context = LocalContext.current
     val image = remember(catalogKey, name) {
         val key = catalogKey.ifEmpty { Catalog.exact(name)?.image.orEmpty() }
-        if (key.isEmpty()) null else picture(context, key)?.asImageBitmap()
+        if (key.isEmpty()) null else picture(context, "artikel/$key")?.asImageBitmap()
     }
     if (image != null) {
         Image(image, null, Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Color.White))
     } else {
-        val color = letterColors[Catalog.categories.indexOf(category).coerceAtLeast(0) % letterColors.size]
-        Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(color), contentAlignment = Alignment.Center) {
-            Text(name.take(1).uppercase(), color = Color.White, fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.ExtraBold)
+        // Own items have no picture yet: the same neutral basket for all of them.
+        Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(size * 0.68f), tint = Brand.carrot)
         }
     }
 }
 
+/** The chosen avatar of a person, otherwise their initial. */
 @Composable
-fun Avatar(name: String, size: Dp = 36.dp) {
+fun Avatar(name: String, avatar: String, size: Dp = 36.dp) {
+    val context = LocalContext.current
+    val image = remember(avatar) { if (avatar.isEmpty()) null else picture(context, "avatare/$avatar")?.asImageBitmap() }
+    if (image != null) {
+        Image(image, name, Modifier.size(size).clip(CircleShape))
+        return
+    }
     val color = letterColors[(name.hashCode() and Int.MAX_VALUE) % letterColors.size]
     Box(Modifier.size(size).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
         Text(name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.4f).sp)
@@ -99,6 +125,34 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = onDone) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
+}
+
+/** All avatars in a grid; the empty choice goes back to the initial. */
+@Composable
+fun AvatarDialog(name: String, selected: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Dein Bild") },
+        text = {
+            LazyVerticalGrid(
+                GridCells.Adaptive(64.dp), Modifier.heightIn(max = 420.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(Person.avatars + "") { key ->
+                    Box(
+                        Modifier.aspectRatio(1f)
+                            .border(3.dp, if (key == selected) MaterialTheme.colorScheme.tertiary else Color.Transparent, CircleShape)
+                            .clip(CircleShape)
+                            .clickable(onClickLabel = if (key.isEmpty()) "Anfangsbuchstabe" else "Dieses Bild wählen") { onPick(key) }
+                            .semantics { contentDescription = if (key.isEmpty()) "Anfangsbuchstabe" else "Avatar $key" },
+                        contentAlignment = Alignment.Center,
+                    ) { Avatar(name, key, 56.dp) }
+                }
+            }
+        },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }

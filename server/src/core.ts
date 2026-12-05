@@ -36,6 +36,25 @@ export function createInvite(
 /** Der Code steht hinter «#», damit er nie in Server- oder Proxy-Logs landet. */
 export const inviteLink = (publicUrl: string, code: string): string => `${publicUrl}/join#${code}`;
 
+/**
+ * Selbst erfasste Artikel (ohne Katalogbild), häufigste zuerst, damit man dafür Bilder zeichnen kann.
+ * Private Listen bleiben aussen vor.
+ */
+export function itemsWithoutPicture(db: DatabaseSync): { name: string; category: string; count: number }[] {
+  const found = new Map<string, { name: string; category: string; count: number }>();
+  const rows = db.prepare(
+    `SELECT i.name, i.category FROM items i JOIN lists l ON l.id = i.list_id
+     WHERE i.catalog_key = '' AND l.group_id IS NOT NULL ORDER BY i.added_at`,
+  ).all();
+  for (const row of rows) {
+    const key = String(row.name).toLocaleLowerCase('de-CH');
+    const entry = found.get(key) ?? { name: String(row.name), category: String(row.category), count: 0 };
+    entry.count++;
+    found.set(key, entry);
+  }
+  return [...found.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'de-CH'));
+}
+
 /** dd.mm.yyyy hh:mm in Schweizer Zeit. */
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat('de-CH', {

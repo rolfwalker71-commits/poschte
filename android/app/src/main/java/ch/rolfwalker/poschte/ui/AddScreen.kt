@@ -173,7 +173,7 @@ private fun Choice(entry: Entry, chosen: Boolean, onList: Boolean, onClick: () -
             Modifier.clickable(enabled = !onList, onClick = onClick).fillMaxWidth().heightIn(min = 116.dp).padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ItemImage(entry.name, entry.image, entry.category, 60.dp)
+            ItemImage(entry.name, entry.image, 60.dp)
             Text(entry.name, Modifier.padding(top = 4.dp), style = tileName, fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (onList) Text("✓ auf der Liste", fontSize = 11.sp, color = MaterialTheme.colorScheme.secondary)
         }

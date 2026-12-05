@@ -1,0 +1,33 @@
+# Schnittstelle
+
+JSON über HTTPS. Anmeldung: `Authorization: Bearer <token>`.
+Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Apps zeigen `dd.mm.yyyy hh:mm`.
+
+| Methode und Pfad | Body | Zweck |
+|---|---|---|
+| `GET /api/health` | | Zustand (ohne Anmeldung) |
+| `POST /api/invites/preview` | `code` | Art und Gruppe der Einladung (ohne Anmeldung) |
+| `POST /api/invites/redeem` | `code`, `name`, `deviceName`, `groupName` | Einlösen; liefert `token`. Mit Anmeldung nur Gruppenbeitritt (`token: null`) |
+| `GET /api/sync` | | Alles Sichtbare: `me`, `groups`, `lists`, `items`, `shopping` |
+| `PATCH /api/me` | `name` | Eigener Name |
+| `GET /api/devices`, `DELETE /api/devices/:id` | | Eigene Geräte |
+| `POST /api/devices/invite` | | QR für ein weiteres Gerät |
+| `POST /api/groups` | `name` | Gruppe anlegen |
+| `PATCH`, `DELETE /api/groups/:id` | `name` | Umbenennen; Löschen nur Ersteller |
+| `DELETE /api/groups/:id/members/:userId` | | Austreten oder (Ersteller) entfernen |
+| `POST /api/groups/:id/invites` | | Einladung in die Gruppe |
+| `POST /api/lists` | `name`, `groupId` | Liste; ohne `groupId` privat |
+| `PATCH`, `DELETE /api/lists/:id` | `name` | |
+| `PUT /api/lists/:id/items/:itemId` | `name`, `category`, `catalogKey`, `quantity`, `note`, `urgent`, `offer`, `optional` | Anlegen oder ändern; `itemId` ist eine UUID vom Gerät |
+| `POST /api/items/:id/bought` | `bought` | Abhaken oder zurücksetzen |
+| `DELETE /api/items/:id` | | |
+| `PUT /api/shopping`, `DELETE /api/shopping` | `listId` | «Ich bin im Laden» |
+
+## Echtzeit
+
+WebSocket `GET /api/ws` mit demselben `Authorization`-Header. Ereignisse:
+`ready`, `group`, `group_removed`, `list`, `list_removed`, `item`, `item_removed`,
+`shopping` (`since: null` heisst fertig). Schliesscode `4001`: Gerät gesperrt.
+
+Nach jedem Verbindungsaufbau `GET /api/sync` laden und den lokalen Stand ersetzen.
+Listen und Artikel einer entfernten Gruppe oder Liste lokal mitlöschen.

@@ -1,0 +1,15 @@
+services:
+  poschte:
+    image: ghcr.io/rolfwalker71-commits/poschte:latest
+    container_name: poschte
+    restart: unless-stopped
+    ports:
+      - "5211:5211"
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:?PUBLIC_URL fehlt, z. B. https://poschte.rolfwalker.ch}
+      TRUST_PROXY: "1"
+    volumes:
+      - poschte-data:/data
+
+volumes:
+  poschte-data:

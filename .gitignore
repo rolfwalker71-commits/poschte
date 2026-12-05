@@ -1,0 +1,17 @@
+node_modules/
+.data/
+.env
+.env.*
+!.env.example
+*.db*
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+.DS_Store
+build/
+.gradle/
+local.properties
+._*

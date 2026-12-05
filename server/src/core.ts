@@ -1,0 +1,45 @@
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+
+export const INVITE_HOURS = 24;
+export type InviteType = 'new' | 'group' | 'device';
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export const newId = (): string => randomUUID();
+export const newSecret = (bytes: number): string => randomBytes(bytes).toString('base64url');
+export const hashSecret = (secret: string): string => createHash('sha256').update(secret).digest('hex');
+export const nowIso = (): string => new Date().toISOString();
+
+/** Der Code steht nur als Hash in der Datenbank. */
+export function createInvite(
+  db: DatabaseSync,
+  type: InviteType,
+  refs: { groupId?: string; userId?: string; createdBy?: string } = {},
+): { code: string; expiresAt: string } {
+  const code = newSecret(16);
+  const expiresAt = new Date(Date.now() + INVITE_HOURS * 3_600_000).toISOString();
+  db.prepare(
+    'INSERT INTO invites (code_hash, type, group_id, user_id, created_by, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(hashSecret(code), type, refs.groupId ?? null, refs.userId ?? null, refs.createdBy ?? null, expiresAt);
+  return { code, expiresAt };
+}
+
+/** Der Code steht hinter «#», damit er nie in Server- oder Proxy-Logs landet. */
+export const inviteLink = (publicUrl: string, code: string): string => `${publicUrl}/join#${code}`;
+
+/** dd.mm.yyyy hh:mm in Schweizer Zeit. */
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('de-CH', {
+    timeZone: 'Europe/Zurich',
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(iso)).replace(',', '');
+}

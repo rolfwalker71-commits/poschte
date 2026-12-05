@@ -1,0 +1,3 @@
+services:
+  poschte:
+    build: ./server

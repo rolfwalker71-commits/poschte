@@ -1,0 +1,449 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { transaction } from './db.ts';
+import { ApiError, createInvite, hashSecret, inviteLink, newId, newSecret, nowIso } from './core.ts';
+import type { Hub } from './realtime.ts';
+
+const MAX_GROUPS_PER_USER = 20;
+const MAX_MEMBERS_PER_GROUP = 30;
+const MAX_LISTS = 30;
+const MAX_ITEMS_PER_LIST = 500;
+const BOUGHT_HISTORY = 50;
+
+export interface Session { userId: string; deviceId: string }
+export interface Context { db: DatabaseSync; hub: Hub; publicUrl: string }
+type Body = Record<string, unknown>;
+type Row = Record<string, any>;
+
+interface Route {
+  method: string;
+  pattern: RegExp;
+  public?: boolean;
+  handle: (ctx: Context, args: { params: string[]; body: Body; session: Session | null }) => unknown;
+}
+
+// ---------- Eingaben prüfen ----------
+
+function text(body: Body, key: string, max: number, fallback?: string): string {
+  const value = body[key];
+  if (value === undefined && fallback !== undefined) return fallback;
+  if (typeof value !== 'string') throw new ApiError(400, 'invalid', `Feld «${key}» fehlt.`);
+  const trimmed = value.trim();
+  if ((!trimmed && fallback === undefined) || trimmed.length > max) {
+    throw new ApiError(400, 'invalid', `Feld «${key}» braucht 1 bis ${max} Zeichen.`);
+  }
+  return trimmed;
+}
+
+function flag(body: Body, key: string, fallback: boolean): number {
+  const value = body[key] ?? fallback;
+  if (typeof value !== 'boolean') throw new ApiError(400, 'invalid', `Feld «${key}» muss true oder false sein.`);
+  return value ? 1 : 0;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// ---------- Zugriffsregeln ----------
+// Fremde Daten werden mit 404 beantwortet, damit sich nicht prüfen lässt, ob es sie gibt.
+
+const notFound = () => new ApiError(404, 'not_found', 'Nicht gefunden.');
+
+function requireMember(db: DatabaseSync, groupId: string, userId: string): Row {
+  const group = db.prepare(
+    'SELECT g.* FROM groups g JOIN memberships m ON m.group_id = g.id WHERE g.id = ? AND m.user_id = ?',
+  ).get(groupId, userId);
+  if (!group) throw notFound();
+  return group;
+}
+
+function requireList(db: DatabaseSync, listId: string, userId: string): Row {
+  const list = db.prepare(
+    `SELECT l.* FROM lists l WHERE l.id = ? AND (l.owner_id = ? OR EXISTS
+       (SELECT 1 FROM memberships m WHERE m.group_id = l.group_id AND m.user_id = ?))`,
+  ).get(listId, userId, userId);
+  if (!list) throw notFound();
+  return list;
+}
+
+function requireItem(db: DatabaseSync, itemId: string, userId: string): { item: Row; list: Row } {
+  const item = db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
+  if (!item) throw notFound();
+  return { item, list: requireList(db, String(item.list_id), userId) };
+}
+
+const memberIds = (db: DatabaseSync, groupId: string): string[] =>
+  db.prepare('SELECT user_id FROM memberships WHERE group_id = ?').all(groupId).map((r) => String(r.user_id));
+
+const audience = (db: DatabaseSync, list: Row): string[] =>
+  list.group_id ? memberIds(db, String(list.group_id)) : [String(list.owner_id)];
+
+// ---------- Darstellung ----------
+
+function groupView(db: DatabaseSync, group: Row) {
+  return {
+    id: group.id,
+    name: group.name,
+    ownerId: group.owner_id,
+    members: db.prepare(
+      `SELECT u.id, u.name, m.joined_at AS joinedAt FROM memberships m JOIN users u ON u.id = m.user_id
+       WHERE m.group_id = ? ORDER BY m.joined_at, u.id`,
+    ).all(group.id),
+  };
+}
+
+const listView = (list: Row) => ({ id: list.id, name: list.name, groupId: list.group_id, private: !list.group_id });
+
+const itemView = (item: Row) => ({
+  id: item.id,
+  listId: item.list_id,
+  name: item.name,
+  category: item.category,
+  catalogKey: item.catalog_key,
+  quantity: item.quantity,
+  note: item.note,
+  urgent: !!item.urgent,
+  offer: !!item.offer,
+  optional: !!item.optional,
+  addedBy: item.added_by,
+  addedAt: item.added_at,
+  boughtBy: item.bought_by,
+  boughtAt: item.bought_at,
+  updatedAt: item.updated_at,
+});
+
+/** Alles, was die Person sehen darf. Clients laden das nach jedem Verbindungsaufbau neu. */
+function snapshot(db: DatabaseSync, userId: string) {
+  const groups = db.prepare(
+    'SELECT g.* FROM groups g JOIN memberships m ON m.group_id = g.id WHERE m.user_id = ? ORDER BY g.created_at',
+  ).all(userId);
+  const lists = db.prepare(
+    `SELECT l.* FROM lists l WHERE l.owner_id = ? OR l.group_id IN
+       (SELECT group_id FROM memberships WHERE user_id = ?) ORDER BY l.created_at, l.rowid`,
+  ).all(userId, userId);
+  const open = db.prepare('SELECT * FROM items WHERE list_id = ? AND bought_at IS NULL ORDER BY added_at, rowid');
+  const bought = db.prepare(
+    'SELECT * FROM items WHERE list_id = ? AND bought_at IS NOT NULL ORDER BY bought_at DESC LIMIT ?',
+  );
+  return {
+    me: db.prepare('SELECT id, name FROM users WHERE id = ?').get(userId),
+    groups: groups.map((g) => groupView(db, g)),
+    lists: lists.map(listView),
+    items: lists.flatMap((l) => [...open.all(l.id), ...bought.all(l.id, BOUGHT_HISTORY)].map(itemView)),
+    shopping: lists.flatMap((l) =>
+      db.prepare('SELECT user_id AS userId, list_id AS listId, since FROM shopping WHERE list_id = ?').all(l.id)),
+    serverTime: nowIso(),
+  };
+}
+
+// ---------- Konten, Geräte, Gruppen ----------
+
+function addDevice(db: DatabaseSync, userId: string, name: string) {
+  const token = newSecret(32);
+  const id = newId();
+  db.prepare('INSERT INTO devices (id, user_id, name, token_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(id, userId, name, hashSecret(token), nowIso(), nowIso());
+  return { token, deviceId: id };
+}
+
+export function authenticate(db: DatabaseSync, header: string | undefined): Session | null {
+  const token = header?.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/)?.[1];
+  if (!token) return null;
+  const device = db.prepare('SELECT id, user_id FROM devices WHERE token_hash = ?').get(hashSecret(token));
+  if (!device) return null;
+  db.prepare('UPDATE devices SET last_seen_at = ? WHERE id = ?').run(nowIso(), device.id);
+  return { userId: String(device.user_id), deviceId: String(device.id) };
+}
+
+function openInvite(db: DatabaseSync, code: string): Row {
+  const invite = db.prepare('SELECT * FROM invites WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?')
+    .get(hashSecret(code), nowIso());
+  if (!invite) throw new ApiError(410, 'invite_invalid', 'Diese Einladung ist abgelaufen oder schon benutzt.');
+  return invite;
+}
+
+function assertGroupLimit(db: DatabaseSync, userId: string) {
+  const { n } = db.prepare('SELECT COUNT(*) AS n FROM memberships WHERE user_id = ?').get(userId) as Row;
+  if (n >= MAX_GROUPS_PER_USER) throw new ApiError(409, 'limit', `Höchstens ${MAX_GROUPS_PER_USER} Gruppen pro Person.`);
+}
+
+function join(db: DatabaseSync, groupId: string, userId: string) {
+  if (memberIds(db, groupId).includes(userId)) return;
+  assertGroupLimit(db, userId);
+  if (memberIds(db, groupId).length >= MAX_MEMBERS_PER_GROUP) {
+    throw new ApiError(409, 'limit', `Höchstens ${MAX_MEMBERS_PER_GROUP} Mitglieder pro Gruppe.`);
+  }
+  db.prepare('INSERT INTO memberships (group_id, user_id, joined_at) VALUES (?, ?, ?)').run(groupId, userId, nowIso());
+}
+
+function addList(db: DatabaseSync, name: string, groupId: string | null, ownerId: string | null): Row {
+  const { n } = db.prepare('SELECT COUNT(*) AS n FROM lists WHERE group_id IS ? AND owner_id IS ?')
+    .get(groupId, ownerId) as Row;
+  if (n >= MAX_LISTS) throw new ApiError(409, 'limit', `Höchstens ${MAX_LISTS} Listen.`);
+  const id = newId();
+  db.prepare('INSERT INTO lists (id, group_id, owner_id, name, created_at) VALUES (?, ?, ?, ?, ?)')
+    .run(id, groupId, ownerId, name, nowIso());
+  return db.prepare('SELECT * FROM lists WHERE id = ?').get(id)!;
+}
+
+function createGroup(db: DatabaseSync, name: string, userId: string): string {
+  assertGroupLimit(db, userId);
+  const id = newId();
+  db.prepare('INSERT INTO groups (id, name, owner_id, created_at) VALUES (?, ?, ?, ?)').run(id, name, userId, nowIso());
+  join(db, id, userId);
+  addList(db, 'Einkauf', id, null);
+  return id;
+}
+
+function publishGroup(ctx: Context, groupId: string) {
+  const group = ctx.db.prepare('SELECT * FROM groups WHERE id = ?').get(groupId);
+  if (group) ctx.hub.send(memberIds(ctx.db, groupId), { type: 'group', group: groupView(ctx.db, group) });
+}
+
+/** Entfernt ein Mitglied; geht die letzte Person, verschwindet die Gruppe. */
+function removeMember(ctx: Context, group: Row, userId: string) {
+  const { db, hub } = ctx;
+  // Vor dem Entfernen melden, damit die Gruppe das «im Laden» sicher verliert.
+  const shoppingHere = db.prepare(
+    'SELECT 1 FROM shopping s JOIN lists l ON l.id = s.list_id WHERE s.user_id = ? AND l.group_id = ?',
+  ).get(userId, group.id);
+  if (shoppingHere) stopShopping(ctx, userId);
+  transaction(db, () => {
+    db.prepare('DELETE FROM memberships WHERE group_id = ? AND user_id = ?').run(group.id, userId);
+    // Offene Einladungen der entfernten Person dürfen nicht weiter gelten.
+    db.prepare('DELETE FROM invites WHERE group_id = ? AND created_by = ?').run(group.id, userId);
+    const rest = memberIds(db, String(group.id));
+    if (rest.length === 0) db.prepare('DELETE FROM groups WHERE id = ?').run(group.id);
+    else if (group.owner_id === userId) {
+      const next = db.prepare('SELECT user_id FROM memberships WHERE group_id = ? ORDER BY joined_at, user_id LIMIT 1')
+        .get(group.id)!;
+      db.prepare('UPDATE groups SET owner_id = ? WHERE id = ?').run(next.user_id, group.id);
+    }
+  });
+  hub.send([userId], { type: 'group_removed', groupId: group.id });
+  publishGroup(ctx, String(group.id));
+}
+
+// ---------- Artikel ----------
+
+function itemFields(body: Body, current?: Row) {
+  return {
+    name: text(body, 'name', 80, current?.name),
+    category: text(body, 'category', 40, current?.category ?? ''),
+    catalog_key: text(body, 'catalogKey', 60, current?.catalog_key ?? ''),
+    quantity: text(body, 'quantity', 40, current?.quantity ?? ''),
+    note: text(body, 'note', 300, current?.note ?? ''),
+    urgent: flag(body, 'urgent', !!current?.urgent),
+    offer: flag(body, 'offer', !!current?.offer),
+    optional: flag(body, 'optional', !!current?.optional),
+  };
+}
+
+function publishItem(ctx: Context, list: Row, itemId: string) {
+  const item = itemView(ctx.db.prepare('SELECT * FROM items WHERE id = ?').get(itemId)!);
+  ctx.hub.send(audience(ctx.db, list), { type: 'item', item });
+  return item;
+}
+
+function stopShopping(ctx: Context, userId: string) {
+  const current = ctx.db.prepare('SELECT list_id FROM shopping WHERE user_id = ?').get(userId);
+  if (!current) return;
+  const list = ctx.db.prepare('SELECT * FROM lists WHERE id = ?').get(current.list_id)!;
+  ctx.db.prepare('DELETE FROM shopping WHERE user_id = ?').run(userId);
+  ctx.hub.send(audience(ctx.db, list), { type: 'shopping', userId, listId: list.id, since: null });
+}
+
+// ---------- Routen ----------
+
+const ID = '([0-9a-fA-F-]{36})';
+const route = (method: string, path: string, handle: Route['handle'], isPublic = false): Route =>
+  ({ method, pattern: new RegExp(`^${path.replaceAll(':id', ID)}$`), handle, public: isPublic });
+
+export const routes: Route[] = [
+  route('GET', '/api/health', ({ db }) => {
+    db.prepare('SELECT 1').get();
+    return { ok: true };
+  }, true),
+
+  /** Zeigt, wozu eine Einladung führt, ohne sie zu verbrauchen. */
+  route('POST', '/api/invites/preview', ({ db }, { body }) => {
+    const invite = openInvite(db, text(body, 'code', 100));
+    const group = invite.group_id ? db.prepare('SELECT name FROM groups WHERE id = ?').get(invite.group_id) : null;
+    return { type: invite.type, groupName: group?.name ?? null, expiresAt: invite.expires_at };
+  }, true),
+
+  route('POST', '/api/invites/redeem', (ctx, { body, session }) => {
+    const { db } = ctx;
+    const code = text(body, 'code', 100);
+    const result = transaction(db, () => {
+      const invite = openInvite(db, code);
+      let userId: string;
+      let groupId: string | null = invite.group_id ? String(invite.group_id) : null;
+      // Wer schon angemeldet ist, tritt nur der Gruppe bei und behält sein Gerät.
+      const existing = session && invite.type === 'group' ? session : null;
+      if (existing) userId = existing.userId;
+      else if (invite.type === 'device') userId = String(invite.user_id);
+      else {
+        userId = newId();
+        db.prepare('INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)')
+          .run(userId, text(body, 'name', 40), nowIso());
+      }
+      if (invite.type === 'new') groupId = createGroup(db, text(body, 'groupName', 40, '') || 'Familie', userId);
+      else if (invite.type === 'group') join(db, groupId!, userId);
+      db.prepare('UPDATE invites SET used_at = ? WHERE code_hash = ?').run(nowIso(), invite.code_hash);
+      const device = existing ? null : addDevice(db, userId, text(body, 'deviceName', 60, '') || 'Gerät');
+      return { userId, groupId, token: device?.token ?? null, deviceId: device?.deviceId ?? existing!.deviceId };
+    });
+    if (result.groupId) publishGroup(ctx, result.groupId);
+    return result;
+  }, true),
+
+  route('GET', '/api/sync', ({ db }, { session }) => snapshot(db, session!.userId)),
+
+  route('PATCH', '/api/me', (ctx, { body, session }) => {
+    const name = text(body, 'name', 40);
+    ctx.db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, session!.userId);
+    ctx.db.prepare('SELECT group_id FROM memberships WHERE user_id = ?').all(session!.userId)
+      .forEach((m) => publishGroup(ctx, String(m.group_id)));
+    return { id: session!.userId, name };
+  }),
+
+  route('GET', '/api/devices', ({ db }, { session }) => ({
+    devices: db.prepare(
+      'SELECT id, name, created_at AS createdAt, last_seen_at AS lastSeenAt FROM devices WHERE user_id = ? ORDER BY created_at',
+    ).all(session!.userId).map((d) => ({ ...d, current: d.id === session!.deviceId })),
+  })),
+
+  route('DELETE', '/api/devices/:id', ({ db, hub }, { params, session }) => {
+    const { changes } = db.prepare('DELETE FROM devices WHERE id = ? AND user_id = ?').run(params[0]!, session!.userId);
+    if (!changes) throw notFound();
+    hub.disconnectDevice(params[0]!);
+  }),
+
+  /** QR-Code für ein weiteres Gerät derselben Person. */
+  route('POST', '/api/devices/invite', ({ db, publicUrl }, { session }) => {
+    const invite = createInvite(db, 'device', { userId: session!.userId, createdBy: session!.userId });
+    return { ...invite, link: inviteLink(publicUrl, invite.code) };
+  }),
+
+  route('POST', '/api/groups', (ctx, { body, session }) => {
+    const id = transaction(ctx.db, () => createGroup(ctx.db, text(body, 'name', 40), session!.userId));
+    publishGroup(ctx, id);
+    return groupView(ctx.db, requireMember(ctx.db, id, session!.userId));
+  }),
+
+  route('PATCH', '/api/groups/:id', (ctx, { params, body, session }) => {
+    const group = requireMember(ctx.db, params[0]!, session!.userId);
+    ctx.db.prepare('UPDATE groups SET name = ? WHERE id = ?').run(text(body, 'name', 40), group.id);
+    publishGroup(ctx, String(group.id));
+  }),
+
+  route('DELETE', '/api/groups/:id', ({ db, hub }, { params, session }) => {
+    const group = requireMember(db, params[0]!, session!.userId);
+    if (group.owner_id !== session!.userId) {
+      throw new ApiError(403, 'owner_only', 'Nur wer die Gruppe erstellt hat, kann sie löschen.');
+    }
+    const members = memberIds(db, String(group.id));
+    db.prepare('DELETE FROM groups WHERE id = ?').run(group.id);
+    hub.send(members, { type: 'group_removed', groupId: group.id });
+  }),
+
+  /** Austreten darf jede Person selbst, andere entfernen nur wer die Gruppe erstellt hat. */
+  route('DELETE', '/api/groups/:id/members/:id', (ctx, { params, session }) => {
+    const group = requireMember(ctx.db, params[0]!, session!.userId);
+    const target = params[1]!;
+    if (target !== session!.userId && group.owner_id !== session!.userId) {
+      throw new ApiError(403, 'owner_only', 'Nur wer die Gruppe erstellt hat, kann Mitglieder entfernen.');
+    }
+    if (!memberIds(ctx.db, String(group.id)).includes(target)) throw notFound();
+    removeMember(ctx, group, target);
+  }),
+
+  route('POST', '/api/groups/:id/invites', ({ db, publicUrl }, { params, session }) => {
+    const group = requireMember(db, params[0]!, session!.userId);
+    const invite = createInvite(db, 'group', { groupId: String(group.id), createdBy: session!.userId });
+    return { ...invite, link: inviteLink(publicUrl, invite.code) };
+  }),
+
+  /** Ohne groupId entsteht eine private Liste. */
+  route('POST', '/api/lists', ({ db, hub }, { body, session }) => {
+    const groupId = body.groupId == null ? null : text(body, 'groupId', 36);
+    if (groupId) requireMember(db, groupId, session!.userId);
+    const list = addList(db, text(body, 'name', 40), groupId, groupId ? null : session!.userId);
+    hub.send(audience(db, list), { type: 'list', list: listView(list) });
+    return listView(list);
+  }),
+
+  route('PATCH', '/api/lists/:id', ({ db, hub }, { params, body, session }) => {
+    const list = requireList(db, params[0]!, session!.userId);
+    const name = text(body, 'name', 40);
+    db.prepare('UPDATE lists SET name = ? WHERE id = ?').run(name, list.id);
+    hub.send(audience(db, list), { type: 'list', list: listView({ ...list, name }) });
+  }),
+
+  route('DELETE', '/api/lists/:id', ({ db, hub }, { params, session }) => {
+    const list = requireList(db, params[0]!, session!.userId);
+    const to = audience(db, list);
+    db.prepare('DELETE FROM lists WHERE id = ?').run(list.id);
+    hub.send(to, { type: 'list_removed', listId: list.id });
+  }),
+
+  /**
+   * Anlegen oder ändern mit einer vom Gerät erzeugten ID. Dadurch kann die App ohne Netz
+   * arbeiten und Aufträge gefahrlos wiederholen.
+   */
+  route('PUT', '/api/lists/:id/items/:id', (ctx, { params, body, session }) => {
+    const { db } = ctx;
+    const list = requireList(db, params[0]!, session!.userId);
+    const itemId = params[1]!.toLowerCase();
+    if (!UUID.test(itemId)) throw new ApiError(400, 'invalid', 'Ungültige Artikel-ID.');
+    transaction(db, () => {
+      const current = db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
+      if (current && current.list_id !== list.id) throw notFound();
+      const f = itemFields(body, current);
+      const values = [f.name, f.category, f.catalog_key, f.quantity, f.note, f.urgent, f.offer, f.optional, nowIso()];
+      if (current) {
+        db.prepare(
+          `UPDATE items SET name=?, category=?, catalog_key=?, quantity=?, note=?, urgent=?, offer=?, optional=?,
+           updated_at=? WHERE id=?`,
+        ).run(...values, itemId);
+      } else {
+        const { n } = db.prepare('SELECT COUNT(*) AS n FROM items WHERE list_id = ? AND bought_at IS NULL')
+          .get(list.id) as Row;
+        if (n >= MAX_ITEMS_PER_LIST) throw new ApiError(409, 'limit', 'Die Liste ist voll.');
+        db.prepare(
+          `INSERT INTO items (name, category, catalog_key, quantity, note, urgent, offer, optional, updated_at,
+           id, list_id, added_by, added_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        ).run(...values, itemId, list.id, session!.userId, nowIso());
+      }
+    });
+    return publishItem(ctx, list, itemId);
+  }),
+
+  /** Abhaken (bought=true) oder zurück auf die Liste (bought=false). */
+  route('POST', '/api/items/:id/bought', (ctx, { params, body, session }) => {
+    const { item, list } = requireItem(ctx.db, params[0]!.toLowerCase(), session!.userId);
+    const bought = !!flag(body, 'bought', true);
+    // Wer zuerst abhakt, bleibt stehen, auch wenn ein zweites Gerät später dasselbe meldet.
+    if (bought !== !!item.bought_at) {
+      const at = nowIso();
+      ctx.db.prepare('UPDATE items SET bought_by = ?, bought_at = ?, added_at = ?, updated_at = ? WHERE id = ?')
+        .run(bought ? session!.userId : null, bought ? at : null, bought ? item.added_at : at, at, item.id);
+    }
+    return publishItem(ctx, list, String(item.id));
+  }),
+
+  route('DELETE', '/api/items/:id', ({ db, hub }, { params, session }) => {
+    const { item, list } = requireItem(db, params[0]!.toLowerCase(), session!.userId);
+    db.prepare('DELETE FROM items WHERE id = ?').run(item.id);
+    hub.send(audience(db, list), { type: 'item_removed', itemId: item.id, listId: list.id });
+  }),
+
+  route('PUT', '/api/shopping', (ctx, { body, session }) => {
+    const list = requireList(ctx.db, text(body, 'listId', 36), session!.userId);
+    stopShopping(ctx, session!.userId);
+    const since = nowIso();
+    ctx.db.prepare('INSERT INTO shopping (user_id, list_id, since) VALUES (?, ?, ?)').run(session!.userId, list.id, since);
+    ctx.hub.send(audience(ctx.db, list), { type: 'shopping', userId: session!.userId, listId: list.id, since });
+  }),
+
+  route('DELETE', '/api/shopping', (ctx, { session }) => stopShopping(ctx, session!.userId)),
+];

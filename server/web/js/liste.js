@@ -34,7 +34,6 @@ export function listView(root, go) {
       onTitle: () => go('gruppen'),
       trailing: [
         !group && h('button.nackt', { type: 'button', onclick: () => go('gruppen') }, 'Gruppen'),
-        list && h('button.nackt', { type: 'button', onclick: flyers, 'aria-label': 'Prospekte und Aktionen' }, icon('news')),
         h('button.nackt', { type: 'button', onclick: () => go('einstellungen'), 'aria-label': 'Einstellungen' }, icon('gear')),
       ],
       below: [
@@ -174,22 +173,6 @@ export function listView(root, go) {
       segment(count > 0 ? `Im Wägeli · ${count}` : 'Im Wägeli', showBought, true),
       h('button.nackt', { type: 'button', onclick: () => go('verlauf'), 'aria-label': 'Verlauf' }, icon('history')),
       h('button.plusrund', { type: 'button', onclick: () => go('artikel'), 'aria-label': 'Artikel hinzufügen' }, icon('plus', 26)));
-  }
-
-  /** Die Seiten der Händler mit den aktuellen Prospekten; die PDFs wechseln wöchentlich und haben keine feste Adresse. */
-  function flyers() {
-    dialog((close) => [
-      h('h2', {}, 'Prospekte und Aktionen'),
-      h('div.prospekte', {}, [
-        ['Migros', 'https://www.migros.ch/de/angebote'],
-        ['Coop', 'https://www.coop.ch/de/aktionen.html'],
-        ['Denner', 'https://www.denner.ch/de/aktionen/aktuelle-aktionen'],
-        ['Aldi Suisse', 'https://www.aldi-suisse.ch/de/aktuelle-angebote/'],
-        ['Lidl', 'https://www.lidl.ch/c/de-CH/online-prospekte/s10019683'],
-        ['Volg', 'https://www.volg.ch/sortiment/wochenaktionen/'],
-      ].map(([name, href]) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', onclick: () => setTimeout(close, 0) }, name))),
-      h('div.knoepfe', {}, h('button.text', { type: 'button', onclick: close }, 'Schliessen')),
-    ]);
   }
 
   /** Wann gehst du? Eine Zeit, die heute vorbei ist, meint morgen. */

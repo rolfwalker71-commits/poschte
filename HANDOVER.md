@@ -111,3 +111,9 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Widgets: Gangfarben aus dem Theme (`aisle`/`aisleOn`), ab Android 12 dynamische Farben, Bilder ohne weisse Platte.
 - **Geprüft:** Server-Tests, Typecheck, Web im Browser (390 px, hell und dunkel, Liste, Im Wägeli, Detailblatt), Widgets kompilieren.
 - **Nicht geprüft:** Widgets auf dem Emulator/Handy, iPhone-Safari (`mask`/`color-mix`), Verlauf/Artikelwahl/Gruppen im Web im neuen Stil. Der Proxmox-Server muss das neue Image ziehen.
+
+## 12.12.2026: Preis, Wiederholen, Aktion (Entwurf für 0.7.0, noch nicht veröffentlicht)
+- Server: neue Artikelfelder `price` (Rappen), `repeatDays`, `offerShop`, `offerUntil` (Migration, API.md); `reopenDue` setzt gekaufte Artikel mit Wiederholung nach der Frist als neuen Artikel zurück auf die Liste (alle 10 Minuten, kein Doppel, Verlauf bleibt).
+- Android und Web: Preis, «Wiederholen» (Nie / 7 / 14 / 28 Tage), Aktion mit Laden und «Gültig bis»; Summe «ca. CHF …» in der grossen Karte; Hinweiskarte, wenn eine Aktion heute oder morgen endet. Kachel-Mindesthöhe 148, Info zweizeilig, Laden nur im Blatt und im Hinweis.
+- Keine Push-Erinnerung vor Ablauf (bräuchte neue Meldungsart in allen Clients).
+- **Geprüft:** Server-Tests (Migration, Felder, Wiederholung), Android-Unit-Tests, Android auf dem Emulator (Karte, Kacheln, Hinweis, Detailblatt), Web im Browser. **Nicht geprüft:** Wiederholung im echten Betrieb über Tage, Widgets mit den neuen Feldern, iPhone-Safari (Datumsfeld), Offline-Warteschlange mit den neuen Feldern.

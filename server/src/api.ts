@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { transaction } from './db.ts';
 import { ApiError, createInvite, hashSecret, inviteLink, newId, newSecret, nowIso, qrPath } from './core.ts';
@@ -38,6 +39,24 @@ function text(body: Body, key: string, max: number, fallback?: string): string {
     throw new ApiError(400, 'invalid', `Feld «${key}» braucht 1 bis ${max} Zeichen.`);
   }
   return trimmed;
+}
+
+function whole(body: Body, key: string, max: number, fallback: number): number {
+  const value = body[key] ?? fallback;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max) {
+    throw new ApiError(400, 'invalid', `Feld «${key}» braucht eine ganze Zahl von 0 bis ${max}.`);
+  }
+  return value;
+}
+
+/** «2026-12-24» oder leer. */
+function day(body: Body, key: string, fallback: string): string {
+  const value = body[key] ?? fallback;
+  if (value === '') return '';
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value) {
+    throw new ApiError(400, 'invalid', `Feld «${key}» braucht ein Datum wie 2026-12-24.`);
+  }
+  return value;
 }
 
 function flag(body: Body, key: string, fallback: boolean): number {
@@ -109,6 +128,10 @@ const itemView = (item: Row) => ({
   urgent: !!item.urgent,
   offer: !!item.offer,
   optional: !!item.optional,
+  price: item.price,
+  repeatDays: item.repeat_days,
+  offerShop: item.offer_shop,
+  offerUntil: item.offer_until,
   addedBy: item.added_by,
   addedAt: item.added_at,
   boughtBy: item.bought_by,
@@ -254,6 +277,10 @@ function itemFields(body: Body, current?: Row) {
     urgent: flag(body, 'urgent', !!current?.urgent),
     offer: flag(body, 'offer', !!current?.offer),
     optional: flag(body, 'optional', !!current?.optional),
+    price: whole(body, 'price', 1_000_000, Number(current?.price ?? 0)),
+    repeat_days: whole(body, 'repeatDays', 365, Number(current?.repeat_days ?? 0)),
+    offer_shop: text(body, 'offerShop', 40, current?.offer_shop ?? ''),
+    offer_until: day(body, 'offerUntil', String(current?.offer_until ?? '')),
   };
 }
 
@@ -286,6 +313,39 @@ function planTime(body: Body): string {
     throw new ApiError(400, 'invalid', 'Bitte eine Zeit in den nächsten 36 Stunden wählen.');
   }
   return new Date(at).toISOString();
+}
+
+/**
+ * Gekaufte Artikel mit «Wiederholen nach n Tagen» kommen von selbst zurück auf die Liste: als neuer Artikel,
+ * damit der Einkauf im Verlauf stehen bleibt. Der alte gibt die Wiederholung ab. Gibt es den Namen schon offen,
+ * entsteht kein Doppel.
+ */
+export function reopenDue(ctx: Context, now = new Date()) {
+  const { db } = ctx;
+  const due = (db.prepare('SELECT * FROM items WHERE bought_at IS NOT NULL AND repeat_days > 0').all() as Row[])
+    .filter((i) => Date.parse(String(i.bought_at)) + Number(i.repeat_days) * 86_400_000 <= now.getTime());
+  for (const old of due) {
+    const list = db.prepare('SELECT * FROM lists WHERE id = ?').get(old.list_id);
+    if (!list) continue;
+    const newId = randomUUID();
+    const created = transaction(db, () => {
+      db.prepare('UPDATE items SET repeat_days = 0, updated_at = ? WHERE id = ?').run(nowIso(), old.id);
+      const twin = db.prepare(
+        'SELECT 1 FROM items WHERE list_id = ? AND bought_at IS NULL AND lower(name) = lower(?)',
+      ).get(old.list_id, old.name);
+      const { n } = db.prepare('SELECT COUNT(*) AS n FROM items WHERE list_id = ? AND bought_at IS NULL').get(old.list_id) as Row;
+      if (twin || n >= MAX_ITEMS_PER_LIST) return false;
+      db.prepare(
+        `INSERT INTO items (id, list_id, name, category, catalog_key, quantity, note, urgent, offer, optional,
+         price, repeat_days, offer_shop, offer_until, added_by, added_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?)`,
+      ).run(newId, old.list_id, old.name, old.category, old.catalog_key, old.quantity, old.note, old.offer, old.optional,
+        old.price, old.repeat_days, old.offer_shop, old.offer_until, old.added_by, nowIso(), nowIso());
+      return true;
+    });
+    publishItem(ctx, list, String(old.id));
+    if (created) publishItem(ctx, list, newId);
+  }
 }
 
 // ---------- Routen ----------
@@ -441,19 +501,21 @@ export const routes: Route[] = [
       const current = db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
       if (current && current.list_id !== list.id) throw notFound();
       const f = itemFields(body, current);
-      const values = [f.name, f.category, f.catalog_key, f.quantity, f.note, f.urgent, f.offer, f.optional, nowIso()];
+      const values = [f.name, f.category, f.catalog_key, f.quantity, f.note, f.urgent, f.offer, f.optional,
+        f.price, f.repeat_days, f.offer_shop, f.offer_until, nowIso()];
       if (current) {
         db.prepare(
           `UPDATE items SET name=?, category=?, catalog_key=?, quantity=?, note=?, urgent=?, offer=?, optional=?,
-           updated_at=? WHERE id=?`,
+           price=?, repeat_days=?, offer_shop=?, offer_until=?, updated_at=? WHERE id=?`,
         ).run(...values, itemId);
       } else {
         const { n } = db.prepare('SELECT COUNT(*) AS n FROM items WHERE list_id = ? AND bought_at IS NULL')
           .get(list.id) as Row;
         if (n >= MAX_ITEMS_PER_LIST) throw new ApiError(409, 'limit', 'Die Liste ist voll.');
         db.prepare(
-          `INSERT INTO items (name, category, catalog_key, quantity, note, urgent, offer, optional, updated_at,
-           id, list_id, added_by, added_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          `INSERT INTO items (name, category, catalog_key, quantity, note, urgent, offer, optional,
+           price, repeat_days, offer_shop, offer_until, updated_at,
+           id, list_id, added_by, added_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         ).run(...values, itemId, list.id, session!.userId, nowIso());
       }
       return { added: !current, urgent: !!f.urgent && !current?.urgent };

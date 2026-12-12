@@ -25,6 +25,13 @@ import kotlinx.serialization.Serializable
     val urgent: Boolean = false,
     val offer: Boolean = false,
     val optional: Boolean = false,
+    /** Price in Rappen, 0 = unknown. */
+    val price: Int = 0,
+    /** Days after which the item comes back on the list once bought, 0 = never. */
+    val repeatDays: Int = 0,
+    val offerShop: String = "",
+    /** Last day of the offer as yyyy-mm-dd, or empty. */
+    val offerUntil: String = "",
     val addedBy: String? = null,
     val addedAt: String = "",
     val boughtBy: String? = null,

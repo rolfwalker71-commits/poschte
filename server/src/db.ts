@@ -101,6 +101,13 @@ const MIGRATIONS: string[] = [
     at TEXT NOT NULL
   );
   `,
+  // Preis (in Rappen, 0 = unbekannt), Wiederholung nach n Tagen, Laden und Ende einer Aktion.
+  `
+  ALTER TABLE items ADD COLUMN price INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE items ADD COLUMN repeat_days INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE items ADD COLUMN offer_shop TEXT NOT NULL DEFAULT '';
+  ALTER TABLE items ADD COLUMN offer_until TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

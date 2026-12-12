@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
-import { authenticate, routes, type Context } from './api.ts';
+import { authenticate, reopenDue, routes, type Context } from './api.ts';
 import { ApiError } from './core.ts';
 import { createNotifier } from './notify.ts';
 import { createPush, type Push } from './push.ts';
@@ -50,6 +50,12 @@ export function createApp(options: {
   const context: Context = { db, hub, publicUrl: options.publicUrl, notify };
   const webApp = createStatic();
 
+  // Wiederkehrende Artikel zurück auf die Liste: beim Start und danach alle zehn Minuten.
+  const again = () => { try { reopenDue(context); } catch (error) { console.error(error); } };
+  again();
+  const repeat = setInterval(again, 10 * 60_000);
+  repeat.unref();
+
   // Bremse für die Routen ohne Anmeldung, pro IP und Minute.
   const hits = new Map<string, number>();
   const reset = setInterval(() => hits.clear(), 60_000);
@@ -97,6 +103,7 @@ export function createApp(options: {
     notify,
     close: () => new Promise<void>((resolve) => {
       clearInterval(reset);
+      clearInterval(repeat);
       notify.close();
       hub.close();
       server.close(() => resolve());

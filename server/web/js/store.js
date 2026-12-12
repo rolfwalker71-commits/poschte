@@ -102,6 +102,7 @@ export function add(listId, entry) {
     item: {
       id, listId, name: entry.name.slice(0, 80), category: entry.category,
       catalogKey: entry.image, quantity: '', note: '', urgent: false, offer: false, optional: false,
+      price: 0, repeatDays: 0, offerShop: '', offerUntil: '',
       addedBy: state.session.userId, addedAt: new Date().toISOString(),
     },
   });
@@ -118,9 +119,9 @@ function send(op) {
   if (op.type === 'bought') return api('POST', `/api/items/${op.itemId}/bought`, { bought: op.bought });
   if (op.type === 'missing') return api('POST', `/api/items/${op.itemId}/missing`, { missing: op.missing });
   if (op.type === 'delete') return api('DELETE', `/api/items/${op.itemId}`);
-  const { id, listId, name, category, catalogKey, quantity, note, urgent, offer, optional } = op.item;
+  const { id, listId, name, category, catalogKey, quantity, note, urgent, offer, optional, price, repeatDays, offerShop, offerUntil } = op.item;
   return api('PUT', `/api/lists/${listId}/items/${id}`,
-    { name, category, catalogKey, quantity, note, urgent, offer, optional });
+    { name, category, catalogKey, quantity, note, urgent, offer, optional, price, repeatDays, offerShop, offerUntil });
 }
 
 let sending = null;

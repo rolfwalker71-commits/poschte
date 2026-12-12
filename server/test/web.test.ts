@@ -178,4 +178,54 @@ describe('Regeln der Web-App', () => {
     assert.equal(L.planWords(L.nextTime('19:15', now).toISOString(), now), 'um 19:15');
     assert.equal(L.planWords(L.nextTime('08:00', now).toISOString(), now), 'morgen um 08:00');
   });
+
+  it('schreibt und liest Preise schweizerisch', () => {
+    assert.equal(L.chf(349), 'CHF 3.49');
+    assert.equal(L.chf(300), 'CHF 3.00');
+    assert.equal(L.chf(5), 'CHF 0.05');
+    assert.equal(L.francs(123450), '1’234.50');
+    assert.equal(L.parsePrice('3.49'), 349);
+    assert.equal(L.parsePrice('3,49'), 349);
+    assert.equal(L.parsePrice(' CHF 3,5 '), 350);
+    assert.equal(L.parsePrice('4'), 400);
+    assert.equal(L.parsePrice(''), 0);
+    for (const bad of ['abc', '3.499', '-1', '1,2,3', '3.']) assert.equal(L.parsePrice(bad), null, bad);
+  });
+
+  it('zeigt Preis und Aktion in den Angaben', () => {
+    const today = new Date(2026, 11, 12);
+    const base = { quantity: '2', note: '', urgent: false, offer: false, optional: false };
+    assert.equal(L.details({ ...base, price: 349 }, true, today), '2, CHF 3.49');
+    assert.equal(L.details({ ...base, offer: true }, true, today), '2, Aktion');
+    assert.equal(L.details({ ...base, offer: true, offerUntil: '2026-12-24' }, true, today), '2, Aktion bis 24.12.');
+    assert.equal(L.details({ ...base, offer: true, offerUntil: '2026-12-24', offerShop: 'Migros' }, true, today), '2, Aktion Migros bis 24.12.');
+    assert.equal(L.details({ ...base, offer: true, offerUntil: '2026-12-13' }, true, today), '2, Aktion endet morgen');
+    assert.equal(L.details({ ...base, offer: true, offerUntil: '2026-12-12', offerShop: 'Coop' }, true, today), '2, Aktion Coop endet heute');
+    assert.equal(L.details({ ...base, offer: true, offerUntil: '2026-12-11' }, true, today), '2, Aktion abgelaufen');
+    // Ohne Aktion zählt ein altes Datum nicht; Felder älterer Artikel dürfen fehlen.
+    assert.equal(L.details({ ...base, offerUntil: '2026-12-11' }, true, today), '2');
+  });
+
+  it('rechnet die Fristen von Aktionen mit dem übergebenen Tag', () => {
+    const today = new Date(2026, 11, 31, 23, 30);
+    const offer = (name: string, until: string, more: object = {}) => ({ name, offer: true, offerUntil: until, ...more });
+    assert.equal(L.isoDay(today), '2026-12-31');
+    assert.equal(L.offerDays(offer('a', '2027-01-01'), today), 1);
+    assert.equal(L.offerDays(offer('a', '2026-12-30'), today), -1);
+    assert.equal(L.offerDays(offer('a', ''), today), null);
+    assert.equal(L.offerDays({ offer: false, offerUntil: '2027-01-01' }, today), null);
+    const soon = L.expiringOffers([
+      offer('Spät', '2027-01-05'), offer('Morgen', '2027-01-01', { offerShop: 'Coop' }), offer('Heute', '2026-12-31'),
+      offer('Vorbei', '2026-12-30'), offer('Eins', '2027-01-01'), offer('Zwei', '2027-01-01'),
+    ], today);
+    assert.deepEqual(soon.map((i: any) => i.name), ['Heute', 'Morgen', 'Eins']);
+    assert.equal(L.expiryNotice(soon[1], today), 'Aktion endet morgen: Morgen (Coop)');
+    assert.equal(L.expiryNotice(soon[0], today), 'Aktion endet heute: Heute');
+  });
+
+  it('summiert die Preise offener Artikel', () => {
+    assert.equal(L.priceLine([{ price: 0 }, {}]), '');
+    assert.equal(L.priceLine([{ price: 1200 }, { price: 1140 }]), 'ca. CHF 23.40');
+    assert.equal(L.priceLine([{ price: 1200 }, { price: 1140 }, { price: 0 }, {}]), 'ca. CHF 23.40 · 2 ohne Preis');
+  });
 });

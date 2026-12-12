@@ -135,4 +135,55 @@ class LogicTest {
         assertEquals(listOf("03.12.2026", "01.12.2026"), History.days(items, "").map { it.first })
         assertEquals("Rüebli", History.days(items, "ruebli").single().second.single().name)
     }
+
+    private val today = java.time.LocalDate.of(2026, 12, 23)
+    private fun offer(until: String, shop: String = "") = Item("1", "l", "Butter", offer = true, offerUntil = until, offerShop = shop)
+
+    @Test fun formatsAndParsesPrices() {
+        assertEquals("CHF 3.49", Format.price(349))
+        assertEquals("CHF 3.50", Format.price(350))
+        assertEquals("CHF 0.05", Format.price(5))
+        assertEquals("CHF 1\u2019234.00", Format.price(123400))
+        assertEquals(349, Format.parsePrice("3.49"))
+        assertEquals(349, Format.parsePrice(" 3,49 "))
+        assertEquals(350, Format.parsePrice("3.5"))
+        assertEquals(300, Format.parsePrice("3."))
+        assertEquals(50, Format.parsePrice(".5"))
+        assertEquals(0, Format.parsePrice(""))
+        assertNull(Format.parsePrice("."))
+        assertNull(Format.parsePrice("abc"))
+        assertEquals("3.49", Format.priceField(349))
+        assertEquals("", Format.priceField(0))
+        assertTrue(Format.priceTyping("12,3") && !Format.priceTyping("1.234") && !Format.priceTyping("-1"))
+    }
+
+    @Test fun describesOffers() {
+        assertEquals("24.12.2026", Format.offerDate("2026-12-24"))
+        assertEquals("", Format.offerDate(""))
+        assertEquals("Aktion bis 31.12.", Format.offerText(offer("2026-12-31"), today))
+        assertEquals("Aktion Migros bis 31.12.", Format.offerText(offer("2026-12-31", "Migros"), today))
+        assertEquals("Aktion endet heute", Format.offerText(offer("2026-12-23"), today))
+        assertEquals("Aktion endet morgen", Format.offerText(offer("2026-12-24"), today))
+        assertEquals("Aktion abgelaufen", Format.offerText(offer("2026-12-22"), today))
+        assertEquals("Aktion Coop", Format.offerText(offer("", "Coop"), today))
+        assertNull(Format.offerText(offer("2026-12-24").copy(offer = false), today))
+    }
+
+    @Test fun buildsInfoTotalsAndNotices() {
+        val item = offer("2026-12-24", "Migros").copy(quantity = "2", price = 349, urgent = true)
+        assertEquals("2, CHF 3.49, Aktion endet morgen, dringend", Format.details(item, today))
+        val items = listOf(item, Item("2", "l", "Brot", price = 500), Item("3", "l", "Salz"), Item("4", "l", "Tee"))
+        assertEquals("ca. CHF 8.49 \u00b7 2 ohne Preis", Format.totalText(items))
+        assertEquals("ca. CHF 8.49", Format.totalText(items.take(2)))
+        assertNull(Format.totalText(items.drop(2)))
+        val soon = Format.endingSoon(items + offer("2026-12-30"), today)
+        assertEquals(listOf("Butter"), soon.map { it.name })
+        assertEquals("Aktion endet morgen: Butter (Migros)", Format.endingNotice(item, today))
+    }
+
+    @Test fun oldItemsStillLoad() {
+        val item = Api.json.decodeFromString<Item>("""{"id":"1","listId":"l","name":"Milch"}""")
+        assertEquals(0, item.price)
+        assertEquals("", item.offerUntil)
+    }
 }

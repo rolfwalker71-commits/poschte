@@ -83,8 +83,12 @@ export function listView(root, go) {
       plans.filter((p) => p.userId !== me).map((p) => h('div.banner', {},
         avatar(L.personName(data, p.userId), L.person(data, p.userId)?.avatar, 28),
         `${L.personName(data, p.userId)} geht ${L.planWords(p.at)} poschte`)),
+      // Aktionen, die bald enden: antippen öffnet den Artikel.
+      !showBought && L.expiringOffers(open).map((item) => h('button.banner.ton1.aktion', {
+        type: 'button', onclick: () => edit(item),
+      }, h('span', {}, L.expiryNotice(item)))),
       showBought ? boughtList(data, bought)
-        : open.length ? [progress(open.length, bought.length, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : ''), items(L.sortOpen(open))]
+        : open.length ? [progress(open.length, bought.length, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : '', L.priceLine(open)), items(L.sortOpen(open))]
           : done(data, list.id, bought.length > 0));
 
     root.replaceChildren(...[
@@ -94,12 +98,12 @@ export function listView(root, go) {
   }
 
   /** Die grosse Karte oben: was noch zu holen ist, dazu ein Ring, der sich mit jedem Artikel im Wägeli füllt. */
-  function progress(open, bought, hint) {
+  function progress(open, bought, hint, price) {
     const share = bought / (open + bought);
     const ring = h('div.ring', { 'aria-hidden': 'true' });
     ring.style.setProperty('--anteil', String(Math.round(share * 100)));
     return h('div.held', {},
-      h('div.was', {}, h('b', {}, `${open} noch zu holen`), h('span', {}, hint || (bought > 0 ? `${bought} im Wägeli` : 'Noch nichts im Wägeli'))),
+      h('div.was', {}, h('b', {}, `${open} noch zu holen`), h('span', {}, [hint || (bought > 0 ? `${bought} im Wägeli` : 'Noch nichts im Wägeli'), price].filter(Boolean).join(' · '))),
       h('div.ringbox', { 'aria-hidden': 'true' }, ring, `${bought}/${open + bought}`));
   }
 
@@ -211,16 +215,47 @@ export function listView(root, go) {
       const quantity = h('input', { value: item.quantity, maxLength: 40, autocomplete: 'off' });
       const note = h('input', { value: item.note, maxLength: 300, autocomplete: 'off' });
       const flags = { urgent: item.urgent, offer: item.offer, optional: item.optional };
+      const price = h('input', {
+        value: item.price > 0 ? L.francs(item.price) : '', inputMode: 'decimal', maxLength: 10, autocomplete: 'off', placeholder: '0.00',
+      });
+      price.addEventListener('input', () => price.removeAttribute('aria-invalid'));
+      const repeat = { days: item.repeatDays ?? 0 };
+      const repeatChips = h('div.chips.umbruch', {}, [['Nie', 0], ['Jede Woche', 7], ['Alle 2 Wochen', 14], ['Jeden Monat', 28]].map(([label, days]) => {
+        const button = chip(repeat.days === days, label, () => {
+          repeat.days = days;
+          for (const other of repeatChips.children) {
+            const on = other === button;
+            other.classList.toggle('an', on);
+            other.setAttribute('aria-pressed', String(on));
+          }
+        });
+        return button;
+      }));
+      const shop = h('input', { value: item.offerShop ?? '', maxLength: 40, autocomplete: 'off' });
+      const until = h('input', { type: 'date', value: item.offerUntil ?? '', 'aria-label': 'Gültig bis' });
+      const offerFields = h('div.aktionsfelder', { hidden: !flags.offer },
+        h('label', {}, 'Laden', shop),
+        h('div.chips.umbruch', {}, ['Migros', 'Coop', 'Denner', 'Aldi', 'Lidl', 'Volg'].map((name) =>
+          chip(false, name, () => { shop.value = name; }))),
+        h('label', {}, 'Gültig bis', h('span.datum', {}, until,
+          h('button.chip', { type: 'button', onclick: () => { until.value = ''; } }, 'Löschen'))));
       const flag = (key, label) => {
         const button = chip(flags[key], label, () => {
           flags[key] = !flags[key];
+          if (key === 'offer') offerFields.hidden = !flags.offer;
           button.classList.toggle('an', flags[key]);
           button.setAttribute('aria-pressed', String(flags[key]));
         });
         return button;
       };
-      const edited = () => ({ ...item, ...flags, quantity: quantity.value.trim(), note: note.value.trim() });
-      const changed = () => ['quantity', 'note', 'urgent', 'offer', 'optional'].some((key) => edited()[key] !== item[key]);
+      // Ein unlesbarer Preis bleibt, wie er war; gespeichert wird dann nicht.
+      const edited = () => ({
+        ...item, ...flags, quantity: quantity.value.trim(), note: note.value.trim(),
+        price: L.parsePrice(price.value) ?? item.price ?? 0, repeatDays: repeat.days,
+        offerShop: shop.value.trim(), offerUntil: until.value,
+      });
+      const empty = { quantity: '', note: '', urgent: false, offer: false, optional: false, price: 0, repeatDays: 0, offerShop: '', offerUntil: '' };
+      const changed = () => Object.entries(empty).some(([key, fallback]) => edited()[key] !== (item[key] ?? fallback));
       return [
         // Der Fokus liegt auf dem Kopf, damit auf dem iPhone nicht sofort die Tastatur aufgeht.
         aisleStyle(h('div.artikelkopf', { tabIndex: -1, autofocus: true }, itemImage(item.name, item.catalogKey, 64), h('h2', {}, item.name),
@@ -239,12 +274,20 @@ export function listView(root, go) {
         h('div.chips', {}, ['1', '2', '4', '500 g', '1 kg', '1 l'].map((value) =>
           chip(false, value, () => { quantity.value = value; }))),
         h('label', {}, 'Beschreibung', note),
+        h('label', {}, 'Preis (CHF)', price),
         h('div.chips', {}, flag('urgent', 'Dringend'), flag('offer', 'Aktion'), flag('optional', 'Wenn’s passt')),
+        offerFields,
+        h('b.etikett', {}, 'Wiederholen'), repeatChips,
         h('div.abschluss', {},
           h('button.text.rot', { type: 'button', onclick: () => { close(); store.remove(item); } }, 'Entfernen'),
           h('button.gross', {
             type: 'button',
             onclick: () => {
+              if (L.parsePrice(price.value) === null) {
+                price.setAttribute('aria-invalid', 'true');
+                price.focus();
+                return;
+              }
               close();
               store.change(edited());
             },

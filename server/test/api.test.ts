@@ -5,6 +5,7 @@ import { after, before, describe, it } from 'node:test';
 import { WebSocket } from 'ws';
 import { createInvite, formatDateTime, itemsWithoutPicture } from '../src/core.ts';
 import { openDatabase } from '../src/db.ts';
+import { reopenDue } from '../src/api.ts';
 import { createApp } from '../src/server.ts';
 
 const db = openDatabase(':memory:');
@@ -292,5 +293,51 @@ describe('Liste in Echtzeit', () => {
 describe('Format', () => {
   it('schreibt Datum und Zeit schweizerisch', () => {
     assert.equal(formatDateTime('2026-12-05T17:30:00.000Z'), '05.12.2026 18:30');
+  });
+});
+
+describe('Preis, Wiederholung und Aktion', () => {
+  it('speichert die neuen Felder, behält sie bei alten Clients und prüft sie', async () => {
+    const a = await household('Preis');
+    const id = randomUUID();
+    const put = (body: object) => call('PUT', `/api/lists/${a.listId}/items/${id}`, a.token, body);
+    const made = await put({ name: 'Butter', price: 349, repeatDays: 14, offer: true, offerShop: 'Migros', offerUntil: '2026-12-24' });
+    assert.equal(made.status, 200);
+    assert.deepEqual(
+      [made.data.price, made.data.repeatDays, made.data.offerShop, made.data.offerUntil], [349, 14, 'Migros', '2026-12-24']);
+    // Ein älterer Client kennt die Felder nicht und darf sie nicht löschen.
+    const old = await put({ name: 'Butter', quantity: '2' });
+    assert.deepEqual([old.data.price, old.data.repeatDays, old.data.offerShop], [349, 14, 'Migros']);
+    assert.equal((await put({ name: 'Butter', price: -1 })).status, 400);
+    assert.equal((await put({ name: 'Butter', repeatDays: 1.5 })).status, 400);
+    assert.equal((await put({ name: 'Butter', offerUntil: '2026-02-30' })).status, 400);
+    const cleared = await put({ name: 'Butter', offerUntil: '' });
+    assert.equal(cleared.data.offerUntil, '');
+  });
+
+  it('setzt gekaufte Artikel nach der Frist neu auf die Liste, ohne Doppel', async () => {
+    const a = await household('Wieder');
+    const put = (id: string, body: object) => call('PUT', `/api/lists/${a.listId}/items/${id}`, a.token, body);
+    const milk = randomUUID();
+    const bread = randomUUID();
+    await put(milk, { name: 'Milch', price: 190, repeatDays: 7 });
+    await put(bread, { name: 'Brot', repeatDays: 7 });
+    await call('POST', `/api/items/${milk}/bought`, a.token, { bought: true });
+    await call('POST', `/api/items/${bread}/bought`, a.token, { bought: true });
+    // Brot steht schon wieder offen: kein zweites.
+    await put(randomUUID(), { name: 'brot' });
+    const context = { db, hub: { send() {} } as any, publicUrl: '', notify: app.notify };
+    reopenDue(context, new Date(Date.now() + 6 * 86_400_000));
+    assert.equal((await call('GET', '/api/sync', a.token)).data.items.filter((i: any) => !i.boughtAt).length, 1);
+    reopenDue(context, new Date(Date.now() + 8 * 86_400_000));
+    const items = (await call('GET', '/api/sync', a.token)).data.items;
+    const open = items.filter((i: any) => !i.boughtAt);
+    assert.deepEqual(open.map((i: any) => i.name).sort(), ['Milch', 'brot']);
+    assert.equal(open.find((i: any) => i.name === 'Milch').repeatDays, 7);
+    // Der Einkauf bleibt im Verlauf, und seine Wiederholung ging an den neuen Artikel.
+    assert.equal(items.find((i: any) => i.id === milk).repeatDays, 0);
+    assert.equal(items.filter((i: any) => i.name === 'Milch').length, 2);
+    reopenDue(context, new Date(Date.now() + 30 * 86_400_000));
+    assert.equal((await call('GET', '/api/sync', a.token)).data.items.length, items.length);
   });
 });

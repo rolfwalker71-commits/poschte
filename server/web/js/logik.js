@@ -88,10 +88,72 @@ export function sortOpen(items) {
     || String(a.addedAt).localeCompare(String(b.addedAt)));
 }
 
-export const details = (item, urgent = true) => [
-  item.quantity, item.note, urgent && item.urgent ? 'dringend' : '', item.offer ? 'Aktion' : '',
-  item.optional ? 'wenn’s passt' : '',
+// ---------- Preis und Aktion ----------
+
+/** «3.49»; ab 1000 Franken mit Tausenderapostroph («1’234.50»). */
+export function francs(cents) {
+  const whole = Math.floor(Math.abs(cents) / 100);
+  const text = String(whole).replace(/\B(?=(\d{3})+$)/g, '’');
+  return `${cents < 0 ? '-' : ''}${text}.${two(Math.abs(cents) % 100)}`;
+}
+export const chf = (cents) => `CHF ${francs(cents)}`;
+
+/** «3.49» oder «3,49» ergibt Rappen, leer ergibt 0, alles andere null. */
+export function parsePrice(text) {
+  const t = String(text ?? '').trim().replace(/^CHF\s*/i, '').replace(',', '.');
+  if (!t) return 0;
+  const m = /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(t);
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || 0) : null;
+}
+
+/** Der Tag als «yyyy-mm-dd», wie ihn der Server für offerUntil speichert. */
+export const isoDay = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+
+/** Tage von heute bis zum Ende der Aktion (negativ: abgelaufen); null ohne gültiges Datum. */
+export function offerDays(item, today = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(item.offerUntil ?? '');
+  if (!item.offer || !m) return null;
+  const end = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Math.round((end - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 86_400_000);
+}
+
+/** «Aktion», «Aktion Migros bis 24.12.», «Aktion endet morgen», «Aktion abgelaufen». */
+export function offerText(item, today = new Date()) {
+  if (!item.offer) return '';
+  const shop = item.offerShop ? ` ${item.offerShop}` : '';
+  const days = offerDays(item, today);
+  if (days === null) return `Aktion${shop}`;
+  if (days < 0) return 'Aktion abgelaufen';
+  if (days <= 1) return `Aktion${shop} endet ${days === 0 ? 'heute' : 'morgen'}`;
+  const [, month, dayOfMonth] = item.offerUntil.split('-');
+  return `Aktion${shop} bis ${dayOfMonth}.${month}.`;
+}
+
+export const details = (item, urgent = true, today = new Date()) => [
+  item.quantity, item.note, urgent && item.urgent ? 'dringend' : '', item.price > 0 ? chf(item.price) : '',
+  offerText(item, today), item.optional ? 'wenn’s passt' : '',
 ].filter(Boolean).join(', ');
+
+/** Summe der Preise offener Artikel und wie viele keinen haben. */
+export function priceSum(items) {
+  return items.reduce((sum, i) => (i.price > 0 ? { ...sum, cents: sum.cents + i.price } : { ...sum, without: sum.without + 1 }),
+    { cents: 0, without: 0 });
+}
+
+/** «ca. CHF 23.40» oder «ca. CHF 23.40 · 2 ohne Preis»; leer, wenn kein Artikel einen Preis hat. */
+export function priceLine(items) {
+  const { cents, without } = priceSum(items);
+  if (cents === 0) return '';
+  return `ca. ${chf(cents)}${without > 0 ? ` · ${without} ohne Preis` : ''}`;
+}
+
+/** Offene Artikel, deren Aktion heute oder morgen endet, höchstens `max`, die früheste zuerst. */
+export const expiringOffers = (items, today = new Date(), max = 3) => items
+  .filter((i) => { const d = offerDays(i, today); return d === 0 || d === 1; })
+  .sort((a, b) => a.offerUntil.localeCompare(b.offerUntil)).slice(0, max);
+
+export const expiryNotice = (item, today = new Date()) =>
+  `Aktion endet ${offerDays(item, today) === 0 ? 'heute' : 'morgen'}: ${item.name}${item.offerShop ? ` (${item.offerShop})` : ''}`;
 
 /** Was diese Liste am häufigsten kauft, aufgefüllt mit dem Üblichen. */
 export function frequent(s, listId, count) {

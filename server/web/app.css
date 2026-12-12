@@ -232,7 +232,7 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
 :is(.kachel, .eintrag, .artikelkopf):is(.ton0, .ton1, .ton2, .tonx) small { color: inherit; opacity: .72; }
 
 .raster { gap: 8px; }
-.kachel { align-items: flex-start; justify-content: space-between; text-align: left; border-radius: 24px; min-height: 134px; padding: 10px 12px; }
+.kachel { align-items: flex-start; justify-content: space-between; text-align: left; border-radius: 24px; min-height: 148px; padding: 10px 12px; }
 .kachel .name { font-weight: 500; font-size: 14px; line-height: 17px; text-align: left; margin-top: 6px; }
 .kachel small { text-align: left; }
 .kachel .bild { margin-left: -2px; }
@@ -274,3 +274,14 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
 .artikelkopf .chip { background: color-mix(in srgb, var(--aufton, var(--schrift)) 12%, transparent); color: inherit; }
 .gangknopf > span { border-radius: 18px; }
 .zettel .blattpapier { padding-bottom: 13px; }
+
+/* Preis, Wiederholen, Aktion */
+.blatt .etikett { display: block; font-size: 13px; font-weight: 400; color: var(--leise); }
+.aktionsfelder > * + * { margin-top: 8px; }
+.datum { display: flex; align-items: center; gap: 8px; }
+.datum input { flex: 1; min-width: 0; }
+input[aria-invalid=true] { border-color: var(--rot) !important; }
+button.banner { width: 100%; text-align: left; font-size: 14px; }
+button.banner.aktion { background: var(--ton) !important; color: var(--aufton); }
+.kachel small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.chips.umbruch { flex-wrap: wrap; overflow: visible; }

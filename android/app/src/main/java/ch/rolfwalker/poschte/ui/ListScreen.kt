@@ -102,17 +102,17 @@ import ch.rolfwalker.poschte.core.Catalog
 import ch.rolfwalker.poschte.core.Format
 import ch.rolfwalker.poschte.core.Item
 import ch.rolfwalker.poschte.core.Snapshot
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.ui.text.input.KeyboardType
+import java.time.LocalDate
 import ch.rolfwalker.poschte.poschte
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
 
-private fun details(item: Item) = listOfNotNull(
-    item.quantity.ifBlank { null },
-    item.note.ifBlank { null },
-    "dringend".takeIf { item.urgent },
-    "Aktion".takeIf { item.offer },
-    "wenn’s passt".takeIf { item.optional },
-).joinToString(", ")
+private fun details(item: Item) = Format.details(item)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -236,7 +236,10 @@ fun ListScreen(
                     store.add(list.id, entry.name, entry.category, entry.image)
                 }
             } else {
-                if (tiles) Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
+                if (tiles) {
+                    Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" }, Format.totalText(open))
+                    OfferNotice(open) { editing = it.id }
+                }
                 // Categories give the order of the aisles; urgent items first within them.
                 val sorted = open.sortedWith(
                     compareBy<Item> { Catalog.categories.indexOf(it.category).let { i -> if (i < 0) 99 else i } }
@@ -270,7 +273,8 @@ fun ListScreen(
                         modifier = Modifier.weight(1f),
                         above = {
                             banners()
-                            Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
+                            Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" }, Format.totalText(open))
+                            OfferNotice(open) { editing = it.id }
                         },
                     )
                 }
@@ -373,7 +377,7 @@ private fun PlanDialog(planned: String?, onDismiss: () -> Unit, onCancelPlan: ()
 
 /** The big card on top: what is left to fetch, and a ring that fills as things land in the trolley. */
 @Composable
-private fun Progress(open: Int, bought: Int, subtitle: String?) {
+private fun Progress(open: Int, bought: Int, subtitle: String?, total: String? = null) {
     val share = bought.toFloat() / (open + bought)
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -385,7 +389,9 @@ private fun Progress(open: Int, bought: Int, subtitle: String?) {
         Row(Modifier.padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("$open noch zu holen", style = MaterialTheme.typography.titleLarge, fontSize = 22.sp)
-                Text(subtitle ?: if (bought > 0) "$bought im Wägeli" else "Noch nichts im Wägeli", fontSize = 13.sp, color = LocalContentColor.current.copy(alpha = 0.8f))
+                Text(subtitle ?: if (bought > 0) "$bought im Wägeli" else "Noch nichts im Wägeli", fontSize = 13.sp, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Estimated total of the open items on its own line, so the card never overflows.
+                total?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             val track = colors.onPrimaryContainer.copy(alpha = 0.16f)
             val fill = colors.primary
@@ -399,6 +405,24 @@ private fun Progress(open: Int, bought: Int, subtitle: String?) {
                 }
                 Text("$bought/${open + bought}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+/** Offers that end today or tomorrow, one tonal line per item (three at most); a tap opens the item. */
+@Composable
+private fun OfferNotice(open: List<Item>, onOpen: (Item) -> Unit) {
+    Format.endingSoon(open).take(3).forEach { item ->
+        Surface(
+            onClick = { onOpen(item) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp),
+            color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shape = RoundedCornerShape(20.dp),
+        ) {
+            Text(
+                Format.endingNotice(item), Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -550,9 +574,18 @@ private fun EditSheet(
     var urgent by remember(item.id) { mutableStateOf(item.urgent) }
     var offer by remember(item.id) { mutableStateOf(item.offer) }
     var optional by remember(item.id) { mutableStateOf(item.optional) }
+    var price by remember(item.id) { mutableStateOf(Format.priceField(item.price)) }
+    var repeatDays by remember(item.id) { mutableStateOf(item.repeatDays) }
+    var shop by remember(item.id) { mutableStateOf(item.offerShop) }
+    var until by remember(item.id) { mutableStateOf(item.offerUntil) }
+    var pickDate by remember { mutableStateOf(false) }
     // Open at full height right away: a half expanded sheet has to be dragged up to reach "Speichern".
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    fun edited() = item.copy(quantity = quantity.trim(), note = note.trim(), urgent = urgent, offer = offer, optional = optional)
+    fun edited() = item.copy(
+        quantity = quantity.trim(), note = note.trim(), urgent = urgent, offer = offer, optional = optional,
+        price = Format.parsePrice(price) ?: item.price, repeatDays = repeatDays,
+        offerShop = if (offer) shop.trim() else "", offerUntil = if (offer) until else "",
+    )
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = sheet,
         dragHandle = {
@@ -585,6 +618,33 @@ private fun EditSheet(
                 FilterChip(selected = offer, onClick = { offer = !offer }, label = { Text("Aktion") })
                 FilterChip(selected = optional, onClick = { optional = !optional }, label = { Text("Wenn’s passt") })
             }
+            if (offer) {
+                OutlinedTextField(shop, { shop = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Laden") }, singleLine = true)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Migros", "Coop", "Denner", "Aldi", "Lidl", "Volg").forEach {
+                        FilterChip(selected = shop == it, onClick = { shop = if (shop == it) "" else it }, label = { Text(it) })
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { pickDate = true }) {
+                        Text(if (until.isEmpty()) "Gültig bis …" else "Gültig bis ${Format.offerDate(until)}")
+                    }
+                    if (until.isNotEmpty()) TextButton(onClick = { until = "" }) { Text("Datum löschen") }
+                }
+            }
+            OutlinedTextField(
+                price, { if (Format.priceTyping(it)) price = it }, Modifier.fillMaxWidth(), label = { Text("Preis (CHF)") },
+                singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            Text("Wiederholen", Modifier.padding(top = 4.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val choices = listOf(0 to "Nie", 7 to "Jede Woche", 14 to "Alle 2 Wochen", 28 to "Jeden Monat")
+                // A value set elsewhere (for example in the web app) stays visible and selected.
+                val shown = if (choices.any { it.first == repeatDays }) choices else choices + (repeatDays to "Alle $repeatDays Tage")
+                shown.forEach { (days, label) ->
+                    FilterChip(selected = repeatDays == days, onClick = { repeatDays = days }, label = { Text(label) })
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onDelete) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
                 Button(
@@ -594,4 +654,23 @@ private fun EditSheet(
             }
         }
     }
+    if (pickDate) UntilDialog(until, { pickDate = false }) { until = it; pickDate = false }
+}
+
+/** Date picker for the end of an offer; the stored value is yyyy-mm-dd. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UntilDialog(current: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val start = runCatching { LocalDate.parse(current) }.getOrNull() ?: LocalDate.now()
+    // The picker works in UTC milliseconds of the day.
+    val state = rememberDatePickerState(initialSelectedDateMillis = start.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = {
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()) } ?: onDismiss()
+            }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    ) { DatePicker(state) }
 }

@@ -107,7 +107,7 @@ fun HistoryScreen(listId: String?, onBack: () -> Unit) {
                 items(entries, key = { it.id }) { item ->
                     val there = item.name.lowercase() in onList
                     val buyer = data.name(item.boughtBy)
-                    Surface(color = aisleColor(item.category), shape = MaterialTheme.shapes.medium) {
+                    Surface(color = aisleColor(item.category), contentColor = aisleOn(item.category), shape = MaterialTheme.shapes.large) {
                         Row(
                             Modifier.clickable(enabled = !there && list != null, onClickLabel = "Wieder auf die Liste") {
                                 store.add(list!!.id, item.name, item.category, item.catalogKey, item.quantity)

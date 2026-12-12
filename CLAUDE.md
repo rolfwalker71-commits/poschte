@@ -24,14 +24,15 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 
 ## Android (in android/, Vorbild: Circle)
 `./gradlew testDebugUnitTest assembleDebug` (Java 21), `sh scripts/build-apk.sh`, `sh scripts/release.sh`.
-- `ui/Note.kt` Einkaufszettel (Standardansicht; Einstellung `kacheln`), Web: `.zettel` in `liste.js`/`app.css`.
+- `ui/Note.kt` Einkaufszettel (nur noch Wahl in den Einstellungen; Standard sind die Kacheln, Einstellung `kacheln`), Web: `.zettel` in `liste.js`/`app.css`.
 - `core/` Daten und Logik (`Store`: letzter Serverstand plus Warteschlange, `Catalog` Artikel), `ui/` Oberflächen, `update/` GitHub-Updater.
 - Artikelbilder: `assets/artikel/*.webp`, erzeugt mit `scripts/artikel-bilder.py` (Higgsfield, kostet Credits: vorher fragen). Ein Test verlangt für jeden Katalogartikel ein Bild.
 - Code-Kommentare und Commits für Android auf Englisch, Oberfläche Deutsch.
 - Test: Debug-Build erlaubt http nur zu `10.0.2.2` (lokaler Server mit `PUBLIC_URL=http://10.0.2.2:5299`). Keine Testkonten auf dem Produktivserver.
 - Vor einem Release den verkleinerten Release-Build im Emulator prüfen. Vorhandene AVDs nur mit `-read-only` starten.
 - App-Icon (Poschtiwägeli, bewusst keine Einkaufstasche: zu nah an Bring!): `python3 scripts/app-icon.py`, nicht von Hand ändern.
-- Gestaltung «Hell und Petrol» (Vorlage `mockups/08-konzepte.png`, B): kein Farbblock, keine Markise, kein Orange. `ui/Theme.kt` (`Brand`) und `server/web/app.css` teilen die Farben; `ui/Header.kt` Kopf, `core/Aisle.kt` Farbe und Bild je Gang (App und Widgets), neben jedem Avatar steht der Name. Titelschrift Varela Round (`res/font/`, Lizenz in `assets/lizenzen/`); sie hat nur einen Schnitt, deshalb `FontSynthesis.None`.
+- Gestaltung «Material You» (Vorlage `mockups/11-variante-a.png`): ab Android 12 dynamische Farben aus dem Hintergrundbild (`ui/Theme.kt`), darunter und in den Widgets die Petrol-Palette (`Brand`, `light`/`dark`). Die Gangfarben sind keine festen Farben mehr: `aisleColor`/`aisleOn` in `ui/Header.kt` reihen primary-, secondary- und tertiaryContainer durch. Kopf der Liste `ListTop`, grosse Karte mit Ring `Progress`, schwebende Leiste `FloatingBar` (Offen / Im Wägeli / Verlauf / Plus) in `ui/ListScreen.kt`; Kacheln `ui/Tiles.kt` (jede fünfte gross, `LazyVerticalStaggeredGrid`). Neben jedem Avatar steht der Name (`PersonPill`). Titelschrift Varela Round (`res/font/`, Lizenz in `assets/lizenzen/`); sie hat nur einen Schnitt, deshalb `FontSynthesis.None`.
+- Artikelbilder sind freigestellt (WebP mit Alpha, kein weisser Grund): nach jedem `scripts/artikel-bilder.py` `python3 scripts/artikel-freistellen.py` laufen lassen (überspringt fertige, dauert rund 7 Minuten für alle). Web-App (`server/web/`) und Widgets sind noch im alten Petrol-Stil.
 - `widget/` Glance-Widgets; Schreiben läuft über die Warteschlange im `Store`. R8: Keep-Regel für `ActionCallback` nicht entfernen.
 
 ## Grenzen

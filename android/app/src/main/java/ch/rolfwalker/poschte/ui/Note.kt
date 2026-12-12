@@ -98,7 +98,7 @@ fun ShoppingNote(
     modifier: Modifier = Modifier,
     above: @Composable () -> Unit = {},
 ) {
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 6.dp)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 96.dp)) {
         // Scrolls away with the note, so that the note gets the room.
         above()
         Surface(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), color = MaterialTheme.colorScheme.surfaceContainer, shape = TornSlip, shadowElevation = 3.dp) {

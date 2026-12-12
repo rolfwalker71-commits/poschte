@@ -1,6 +1,10 @@
 package ch.rolfwalker.poschte.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -34,7 +38,7 @@ private val typography = Typography().run {
     )
 }
 
-/** Palette "bright and petrol": white pages, petrol carries the actions. No orange: too close to Migros. */
+/** Fallback palette "bright and petrol" (Android 11 and widgets): white pages, petrol carries the actions. No orange: too close to Migros. */
 object Brand {
     val petrol = Color(0xFF0E7C7B)
     /** Background of the app icon. */
@@ -99,8 +103,16 @@ internal val dark = darkColorScheme(
 
 @Composable
 fun PoschteTheme(content: @Composable () -> Unit) {
+    val night = isSystemInDarkTheme()
+    val context = LocalContext.current
+    // Material You: Android 12 and up colour the app from the wallpaper; older ones get the petrol palette.
+    val scheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (night) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        night -> dark
+        else -> light
+    }
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) dark else light,
+        colorScheme = scheme,
         shapes = Shapes(
             small = RoundedCornerShape(12.dp),
             medium = RoundedCornerShape(18.dp),

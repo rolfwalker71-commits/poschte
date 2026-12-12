@@ -2,6 +2,25 @@ package ch.rolfwalker.poschte.ui
 
 import androidx.compose.foundation.BorderStroke
 import android.content.Context
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,6 +46,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.rememberTimePickerState
@@ -68,6 +88,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +114,7 @@ private fun details(item: Item) = listOfNotNull(
     "wenn’s passt".takeIf { item.optional },
 ).joinToString(", ")
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ListScreen(
     selected: String?, onSelect: (String) -> Unit, onAdd: () -> Unit, onGroup: () -> Unit, onSettings: () -> Unit, onHistory: () -> Unit,
@@ -107,10 +130,11 @@ fun ListScreen(
     val data = remember(cache) { cache.view }
     val me = data.me?.id ?: context.poschte.session.account.collectAsState().value?.userId
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    // The shopping note is the normal view; tiles are a choice in the settings.
-    val tiles = prefs.getBoolean("kacheln", false)
+    // Tiles are the normal view; the shopping note is a choice in the settings.
+    val tiles = prefs.getBoolean("kacheln", true)
     var editing by remember { mutableStateOf<String?>(null) }
     var announcing by remember { mutableStateOf(false) }
+    var showBought by remember { mutableStateOf(false) }
 
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
     val group = data.groups.firstOrNull { it.id == list?.groupId }
@@ -126,45 +150,41 @@ fun ListScreen(
     val myPlan = plans.firstOrNull { it.userId == me }
 
     Column(Modifier.fillMaxSize()) {
-        Header(
+        ListTop(
             title = group?.name ?: if (list == null) "Poschte!" else "Privat",
             onTitle = onGroup,
-            trailing = {
-                if (group == null) TextButton(onClick = onGroup) { Text("Gruppen") }
-                if (list != null) IconButton(onClick = onHistory) { Icon(Icons.Filled.History, "Verlauf") }
-                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
-            },
-            beside = {
-                if (list?.groupId != null) {
+            onSettings = onSettings,
+            showGroups = group == null,
+            onGroup = onGroup,
+        ) {
+            group?.let {
+                Row(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().horizontalScroll(rememberScrollState()).clickable(onClickLabel = "Gruppen", onClick = onGroup),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) { it.members.forEach { member -> PersonPill(member.name, member.avatar) } }
+            }
+            if (list != null && list.groupId != null) {
+                // Two buttons that never get squeezed: when the screen is narrow the second moves to the next line.
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     // The button for the person standing in the shop right now.
-                    HeaderPill(if (iAmThere) "Ich bin im Laden ✓" else "Ich bin im Laden", iAmThere, Modifier.padding(end = 8.dp)) {
+                    HeaderPill(if (iAmThere) "Ich bin im Laden ✓" else "Ich bin im Laden", iAmThere) {
                         scope.launch {
                             if (iAmThere) store.request("DELETE", "/api/shopping")
                             else store.request("PUT", "/api/shopping") { put("listId", list.id) }
                         }
                     }
-                }
-            },
-            below = group?.let {
-                {
-                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
-                            Modifier.weight(1f).horizontalScroll(rememberScrollState()).clickable(onClickLabel = "Gruppen", onClick = onGroup),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) { it.members.forEach { member -> PersonPill(member.name, member.avatar) } }
-                        if (list != null && !iAmThere) {
-                            // Says beforehand when one will go, so the others can still add things.
-                            HeaderPill(
-                                myPlan?.let { plan -> "Ich gehe ${Format.planned(plan.at)} ✓" } ?: "Ich gehe um …",
-                                on = myPlan != null,
-                                modifier = Modifier.padding(end = 8.dp),
-                            ) { announcing = true }
-                        }
+                    if (!iAmThere) {
+                        // Says beforehand when one will go, so the others can still add things.
+                        HeaderPill(myPlan?.let { plan -> "Ich gehe ${Format.planned(plan.at)} ✓" } ?: "Ich gehe um …", on = myPlan != null) { announcing = true }
                     }
                 }
-            },
-        )
-        Column(Modifier.weight(1f).belowHeader()) {
+            }
+        }
+        Box(Modifier.weight(1f).belowHeader()) {
+        Column(Modifier.fillMaxSize()) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             data.lists.forEach { entry ->
                 val owner = data.groups.firstOrNull { it.id == entry.groupId }?.name ?: "privat"
@@ -209,29 +229,32 @@ fun ListScreen(
             val justBought = data.bought(list.id).filter { Format.recent(it.boughtAt, 12) }
             // On the note the banners and the progress scroll along; otherwise they stay on top.
             if (open.isEmpty() || tiles) banners()
-            if (open.isEmpty()) {
+            if (showBought) {
+                BoughtList(data, justBought, Modifier.weight(1f)) { buy(it, false) }
+            } else if (open.isEmpty()) {
                 Done(data, list.id, justBought.isNotEmpty(), Modifier.weight(1f)) { entry ->
                     store.add(list.id, entry.name, entry.category, entry.image)
                 }
             } else {
-                if (tiles) Progress(open.size, justBought.size)
+                if (tiles) Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
                 // Categories give the order of the aisles; urgent items first within them.
                 val sorted = open.sortedWith(
                     compareBy<Item> { Catalog.categories.indexOf(it.category).let { i -> if (i < 0) 99 else i } }
                         .thenByDescending { it.urgent }.thenBy { it.addedAt },
                 )
                 if (tiles) {
-                    LazyVerticalGrid(
-                        GridCells.Adaptive(tileWidth),
+                    // Three columns; every fifth tile is a tall one, the grid fills the gaps beside it.
+                    LazyVerticalStaggeredGrid(
+                        StaggeredGridCells.Fixed(3),
                         Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(tileGap),
-                        verticalArrangement = Arrangement.spacedBy(tileGap),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 104.dp),
+                        horizontalArrangement = Arrangement.spacedBy(tileGap + 2.dp),
+                        verticalItemSpacing = tileGap + 2.dp,
                     ) {
-                        items(sorted, key = { it.id }) { item ->
+                        itemsIndexed(sorted, key = { _, item -> item.id }) { index, item ->
                             ItemTile(
                                 item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent,
-                                missing = item.missingAt != null,
+                                missing = item.missingAt != null, big = index % 5 == 0,
                                 clickLabel = "Gekauft", onLong = { editing = item.id }, onClick = { buy(item, true) },
                             )
                         }
@@ -247,22 +270,20 @@ fun ListScreen(
                         modifier = Modifier.weight(1f),
                         above = {
                             banners()
-                            Progress(open.size, justBought.size)
+                            Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
                         },
                     )
                 }
             }
 
-            Receipt(data, justBought) { buy(it, false) }
-
-            Button(
-                onClick = { onSelect(list.id); onAdd() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(54.dp),
-            ) {
-                Icon(Icons.Filled.Add, null)
-                Spacer(Modifier.width(8.dp))
-                Text("Artikel hinzufügen", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            }
+        }
+        }
+        if (list != null) {
+            val bought = data.bought(list.id).count { Format.recent(it.boughtAt, 12) }
+            FloatingBar(
+                showBought, bought, { showBought = it }, onHistory,
+                { onSelect(list.id); onAdd() }, Modifier.align(Alignment.BottomCenter),
+            )
         }
         }
     }
@@ -303,12 +324,11 @@ private fun HeaderPill(label: String, on: Boolean, modifier: Modifier = Modifier
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
+        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = modifier,
     ) {
-        Text(label, Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }
 
@@ -351,27 +371,33 @@ private fun PlanDialog(planned: String?, onDismiss: () -> Unit, onCancelPlan: ()
     )
 }
 
-/** How much of the shopping is done: the trolley moves along as things land in it. */
+/** The big card on top: what is left to fetch, and a ring that fills as things land in the trolley. */
 @Composable
-private fun Progress(open: Int, bought: Int) {
+private fun Progress(open: Int, bought: Int, subtitle: String?) {
     val share = bought.toFloat() / (open + bought)
+    val colors = MaterialTheme.colorScheme
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp),
+        color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+        // One corner stays tight: the shape is expressive, not a plain rounded rectangle.
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomEnd = 32.dp, bottomStart = 10.dp),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("$open noch zu holen", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (bought > 0) Text("$bought von ${open + bought} im Wägeli", fontSize = 13.sp)
+        Row(Modifier.padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("$open noch zu holen", style = MaterialTheme.typography.titleLarge, fontSize = 22.sp)
+                Text(subtitle ?: if (bought > 0) "$bought im Wägeli" else "Noch nichts im Wägeli", fontSize = 13.sp, color = LocalContentColor.current.copy(alpha = 0.8f))
             }
-            BoxWithConstraints(Modifier.fillMaxWidth().height(34.dp), contentAlignment = Alignment.CenterStart) {
-                val track = Modifier.height(5.dp).clip(CircleShape)
-                Box(track.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHighest))
-                Box(track.width(maxWidth * share).background(MaterialTheme.colorScheme.secondary))
-                Image(
-                    painterResource(R.drawable.wagen), null,
-                    Modifier.offset(x = (maxWidth - 32.dp) * share).size(32.dp),
-                )
+            val track = colors.onPrimaryContainer.copy(alpha = 0.16f)
+            val fill = colors.primary
+            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(64.dp)) {
+                    val stroke = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
+                    val inset = 3.dp.toPx()
+                    val arc = Size(size.width - 2 * inset, size.height - 2 * inset)
+                    drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = stroke)
+                    if (share > 0f) drawArc(fill, -90f, 360f * share, false, Offset(inset, inset), arc, style = stroke)
+                }
+                Text("$bought/${open + bought}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -417,25 +443,99 @@ fun AisleHeading(category: String) {
 
 /** What was just bought, by whom and when. Tapping a line puts it back on the list. */
 @Composable
-private fun Receipt(data: Snapshot, bought: List<Item>, onUndo: (Item) -> Unit) {
-    if (bought.isEmpty()) return
-    Surface(
-        Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-    ) {
-        Column(Modifier.heightIn(max = 132.dp).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 10.dp)) {
-            Text("Gerade gekauft", fontWeight = FontWeight.Bold)
-            bought.forEach { item ->
-                val buyer = data.name(item.boughtBy)
+private fun BoughtList(data: Snapshot, bought: List<Item>, modifier: Modifier, onUndo: (Item) -> Unit) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp).padding(bottom = 96.dp)) {
+        if (bought.isEmpty()) {
+            Text("Noch nichts im Wägeli.", Modifier.padding(20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        bought.forEachIndexed { index, item ->
+            val buyer = data.name(item.boughtBy)
+            // Rounded outside, tight inside: the lines read as one list.
+            val tight = 6.dp
+            val round = 24.dp
+            Surface(
+                Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(
+                    topStart = if (index == 0) round else tight, topEnd = if (index == 0) round else tight,
+                    bottomStart = if (index == bought.lastIndex) round else tight, bottomEnd = if (index == bought.lastIndex) round else tight,
+                ),
+            ) {
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClickLabel = "Zurück auf die Liste") { onUndo(item) }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.clickable(onClickLabel = "Zurück auf die Liste") { onUndo(item) }.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(item.name, Modifier.weight(1f), textDecoration = TextDecoration.LineThrough, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    ItemImage(item.name, item.catalogKey, 40.dp)
+                    Text(item.name, Modifier.weight(1f), textDecoration = TextDecoration.LineThrough, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Avatar(buyer, data.person(item.boughtBy)?.avatar.orEmpty(), 24.dp)
-                    Text("$buyer, ${Format.moment(item.boughtAt.orEmpty())}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("$buyer, ${Format.moment(item.boughtAt.orEmpty())}", fontWeight = FontWeight.Medium, fontSize = 13.sp)
                 }
             }
+        }
+    }
+}
+
+/** The bar that floats above the list: what to look at, the history, and the round button to add things. */
+@Composable
+private fun FloatingBar(
+    showBought: Boolean, bought: Int, onShowBought: (Boolean) -> Unit, onHistory: () -> Unit, onAdd: () -> Unit, modifier: Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    @Composable
+    fun Segment(label: String, on: Boolean, onClick: () -> Unit) = Surface(
+        onClick = onClick, shape = RoundedCornerShape(50),
+        color = if (on) colors.secondaryContainer else Color.Transparent,
+        contentColor = if (on) colors.onSecondaryContainer else colors.onSurfaceVariant,
+    ) { Text(label, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontWeight = FontWeight.Medium, fontSize = 14.sp, maxLines = 1) }
+    Surface(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        color = colors.surfaceContainerHigh, shape = RoundedCornerShape(50), shadowElevation = 6.dp,
+    ) {
+        Row(Modifier.padding(start = 8.dp, end = 8.dp).height(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Segment("Offen", !showBought) { onShowBought(false) }
+            Segment(if (bought > 0) "Im Wägeli · $bought" else "Im Wägeli", showBought) { onShowBought(true) }
+            IconButton(onClick = onHistory) { Icon(Icons.Filled.History, "Verlauf") }
+            Spacer(Modifier.weight(1f))
+            Surface(onClick = onAdd, shape = CircleShape, color = colors.primary, contentColor = colors.onPrimary, modifier = Modifier.size(48.dp)) {
+                Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Add, "Artikel hinzufügen") }
+            }
+        }
+    }
+}
+
+/** Small name, the large title, then what belongs under it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ListTop(
+    title: String, onTitle: () -> Unit, onSettings: () -> Unit, showGroups: Boolean, onGroup: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.background, contentColor = colors.onBackground) {
+        Column(
+            Modifier.fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        buildAnnotatedString {
+                            append("Poschte")
+                            withStyle(SpanStyle(color = colors.primary)) { append("!") }
+                        },
+                        fontFamily = rounded, fontSize = 15.sp, color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        title, Modifier.clickable(onClick = onTitle),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 38.sp, lineHeight = 44.sp),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (showGroups) TextButton(onClick = onGroup) { Text("Gruppen") }
+                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
+            }
+            content()
         }
     }
 }
@@ -460,11 +560,17 @@ private fun EditSheet(
         },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ItemImage(item.name, item.catalogKey, 40.dp)
-                Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                // For the person in front of the empty shelf.
-                OutlinedButton(onClick = { onMissing(edited()) }) { Text(if (missingNote == null) "Nicht gefunden" else "Doch da") }
+            Surface(color = aisleColor(item.category), contentColor = aisleOn(item.category), shape = RoundedCornerShape(28.dp)) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ItemImage(item.name, item.catalogKey, 64.dp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.headlineSmall)
+                        // For the person in front of the empty shelf.
+                        FilledTonalButton(onClick = { onMissing(edited()) }, contentPadding = PaddingValues(horizontal = 16.dp)) {
+                            Text(if (missingNote == null) "Nicht gefunden" else "Doch da")
+                        }
+                    }
+                }
             }
             missingNote?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
             OutlinedTextField(quantity, { quantity = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Menge") }, singleLine = true)

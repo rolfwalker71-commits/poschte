@@ -6,12 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,16 +21,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** An item as a tile in the colour of its aisle, the picture on a white plate. */
+/**
+ * An item as a tile in the tone of its aisle. The picture is cut free and sits straight on the colour;
+ * a [big] tile is taller and shows it larger.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ItemTile(
@@ -41,6 +44,7 @@ fun ItemTile(
     missing: Boolean = false,
     chosen: Boolean = false,
     enabled: Boolean = true,
+    big: Boolean = false,
     clickLabel: String? = null,
     onLong: (() -> Unit)? = null,
     onClick: () -> Unit,
@@ -48,40 +52,35 @@ fun ItemTile(
     Surface(
         modifier,
         color = aisleColor(category),
-        shape = RoundedCornerShape(18.dp),
-        border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.secondary) else null,
+        contentColor = aisleOn(category),
+        shape = RoundedCornerShape(if (big) 32.dp else 24.dp),
+        border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
-        Box(
-            Modifier.combinedClickable(enabled = enabled, onClickLabel = clickLabel, onLongClick = onLong, onClick = onClick)
-                .fillMaxWidth().heightIn(min = 104.dp),
-        ) {
+        Box(Modifier.combinedClickable(enabled = enabled, onClickLabel = clickLabel, onLongClick = onLong, onClick = onClick).fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.fillMaxWidth().heightIn(min = if (big) 222.dp else 108.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(Modifier.background(Color.White, RoundedCornerShape(18.dp)).padding(3.dp).alpha(if (missing) 0.4f else 1f)) {
-                    ItemImage(name, catalogKey, 52.dp)
-                }
-                Text(
-                    name, Modifier.padding(top = 4.dp), style = tileName, fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-                if (missing) {
-                    Text("nicht gefunden", fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-                }
-                if (info.isNotEmpty()) {
+                Box(Modifier.alpha(if (missing) 0.4f else 1f)) { ItemImage(name, catalogKey, if (big) 92.dp else 58.dp) }
+                Column(Modifier.padding(top = 6.dp)) {
                     Text(
-                        info, fontSize = 11.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        name, style = tileName, fontWeight = FontWeight.Medium, fontSize = if (big) 16.sp else 14.sp,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
+                    if (missing) {
+                        Text("nicht gefunden", fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (info.isNotEmpty()) {
+                        Text(info, fontSize = 12.sp, lineHeight = 14.sp, color = LocalContentColor.current.copy(alpha = 0.72f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
             if (urgent) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(5.dp).size(19.dp).background(Color(0xFFD9362A), CircleShape)
+                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp).background(MaterialTheme.colorScheme.error, CircleShape)
                         .semantics { contentDescription = "dringend" },
                     contentAlignment = Alignment.Center,
-                ) { Text("!", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 12.sp) }
+                ) { Text("!", color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 12.sp) }
             }
         }
     }

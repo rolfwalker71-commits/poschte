@@ -1,6 +1,6 @@
 # Poschte! Übergabe
 
-Stand: 05.12.2026 21:46
+Stand: 05.12.2026 22:02
 
 ## Ziel
 Eigene Einkaufslisten-App statt Bring!, mit eigenem Server (https://poschte.rolfwalker.ch).
@@ -82,7 +82,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
     Einstellungen); im Browser Zettel, Erfassen, Verlauf, «Nicht gefunden», Ankündigen.
   - **Nicht geprüft:** die neuen Meldungen auf echten Geräten (Server-Tests nur mit Ersatz-Push), echtes iPhone
     (Tastatur bei «Dazuschreiben …»), Widgets nach dem Update.
-  - **Braucht auf Proxmox:** `docker compose pull && docker compose up -d`, sonst gehen die neuen Funktionen nicht.
+  - **Live:** Rolf hat den Server auf Proxmox aktualisiert; von aussen geprüft (neue Web-Dateien und Bilder werden ausgeliefert).
   - Rückfrage zum Artikel: nur erklärt, nicht gebaut.
 
 ## Offene Punkte
@@ -97,3 +97,11 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 1. Restliche Meldungsarten, Web-App an echten Geräten testen (Ultra, Flip, iPhone), Update-Mechanismus dabei prüfen.
 2. Danach: Widget für den Flip-Aussenbildschirm (zuerst auf dem Gerät klären, ob Samsung das zulässt),
    eigene Artikelbilder, Vorlagen, Kundenkarten, Wear OS.
+
+## 12.12.2026: Material-You-Umbau (Variante A), Android 0.4.0 (2026121201), veröffentlicht als `app-0.4.0-2026121201`
+- Alle 573 Artikelbilder freigestellt (`scripts/artikel-freistellen.py`, Originale nur in der Git-Historie). Stichprobe und Ausreisser angesehen; im Dunkelmodus scheint bei weissen Produkten (Zuckersack) etwas Hintergrund durch.
+- Android: dynamische Farben, Kacheln auf Tonfarben ohne weisse Platte, Kopf, Ring-Karte, schwebende Leiste, Detailblatt in Gangfarbe. Standard sind jetzt die Kacheln. Entwürfe: `mockups/09` bis `11`.
+- Server unverändert (keine API-Änderung); der Push baut nur das Image mit den transparenten Bildern neu.
+- Hinweis: Der Emulator wird von mehreren Sessions gleichzeitig benutzt; vor jedem Tippen prüfen, dass Poschte im Vordergrund ist.
+- **Geprüft:** Unit-Tests, Debug-Build im Emulator (Android 16, dynamische Farben): Beitritt, Liste hell/dunkel, Artikelwahl, Abhaken mit Ring, «Im Wägeli», Detailblatt.
+- **Nicht geprüft:** Android 11 (Petrol-Ausweichpalette), Widgets mit den neuen Bildern, verkleinerter Release-Build, Listenansicht (Zettel), Verlauf und Gruppen im neuen Stil, echtes Handy. Web-App unverändert (Bilder sind aber auch dort jetzt transparent).

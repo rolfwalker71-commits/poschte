@@ -1,0 +1,82 @@
+<!doctype html><meta charset=utf-8><style>
+.hell{--p:#4A5FA8;--op:#fff;--pc:#DCE1FF;--opc:#00164D;--sc:#DDE1F9;--osc:#161B2C;--tc:#FFD9E3;--otc:#3E001E;--sf:#FAF8FF;--c:#EFEDF5;--ch:#E9E7F0;--on:#1A1B21;--ov:#45464F;--ol:#C6C6D0;}
+.dunkel{--p:#B6C4FF;--op:#182E78;--pc:#31478F;--opc:#DCE1FF;--sc:#404659;--osc:#DDE1F9;--tc:#5C3D4C;--otc:#FFD9E3;--sf:#121318;--c:#1E1F25;--ch:#292A2F;--on:#E3E2E9;--ov:#C6C6D0;--ol:#45464F;}
+
+*{box-sizing:border-box;margin:0}
+body{font:14px Roboto,"Helvetica Neue",Arial,sans-serif;background:#E9E7EC;padding:26px 30px;width:1700px}
+.row{display:flex;gap:28px} .col{width:390px}
+.phone{position:relative;height:780px;border-radius:40px;border:10px solid #111;background:var(--sf);color:var(--on);overflow:hidden;padding:0 16px}
+.status{display:flex;justify-content:space-between;font-size:12px;padding:10px 8px 0}
+.cap{margin-top:12px;font-size:15px;font-weight:600}
+.av{border-radius:50%;border:2px solid var(--sf);margin-left:-8px;background:var(--sc)} .stack{display:flex;padding-left:8px}
+small{color:var(--ov);font-size:12px}
+.p{object-fit:contain;filter:drop-shadow(0 3px 3px #0002)}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin:22px 6px 14px} h1{font-size:38px;font-weight:500;letter-spacing:-.5px;line-height:1.05}
+.hero{background:var(--pc);color:var(--opc);border-radius:32px 32px 32px 10px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center}
+.hero b{font-size:22px;font-weight:500;display:block} .hero span{font-size:13px;opacity:.8}
+.ring{position:relative;width:64px;height:64px} .ring svg{width:64px;height:64px} .ring circle{fill:none;stroke:#fff6;stroke-width:6} .ring .v{stroke:var(--p);stroke-linecap:round}
+.ring i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tile{border-radius:26px;padding:12px;display:flex;flex-direction:column;min-height:106px;justify-content:flex-end}
+.tile.big{grid-row:span 2;border-radius:34px} .tile b{font-weight:500;font-size:15px} .tile small{color:inherit;opacity:.7}
+.tile .p{margin-bottom:auto;margin-left:-4px}
+.t1{background:var(--pc);color:var(--opc)} .t2{background:var(--sc);color:var(--osc)} .t3{background:var(--tc);color:var(--otc)}
+.bartool{position:absolute;left:16px;right:16px;bottom:22px;height:64px;border-radius:32px;background:var(--ch);box-shadow:0 2px 10px #0003;display:flex;align-items:center;gap:4px;padding:0 8px}
+.seg{padding:10px 14px;border-radius:20px;font-weight:500;font-size:13px;color:var(--ov)} .seg.on{background:var(--sc);color:var(--osc)}
+.plus{margin-left:auto;width:48px;height:48px;border-radius:24px;background:var(--p);color:var(--op);display:grid;place-items:center;font-size:26px}
+.sbar{margin-top:14px;height:56px;border-radius:28px;background:var(--ch);display:flex;align-items:center;gap:12px;padding:0 18px;font-size:18px} .sbar em{flex:1;font-style:normal}
+.chips{display:flex;gap:8px;margin:14px 2px} .chip{border:1px solid var(--ol);border-radius:10px;padding:7px 13px;font-size:13px;font-weight:500} .chip.on{background:var(--sc);color:var(--osc);border-color:transparent}
+.sech{margin:6px 8px;font-size:13px;font-weight:600;color:var(--p)}
+.four{grid-template-columns:repeat(4,1fr);gap:6px} .tile.s{min-height:100px;padding:8px;align-items:center;text-align:center;border-radius:22px} .tile.s b{font-size:12px} .tile.s .p{margin:0 0 auto}
+.newrow{margin-top:12px;border-radius:20px;background:var(--ch);padding:16px;font-weight:500}
+.kbd{position:absolute;left:0;right:0;bottom:0;height:250px;background:var(--c)}
+.scrim{background:linear-gradient(#0006,#0006),var(--sf)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-radius:32px 32px 0 0;padding:12px 20px 24px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--ol);margin:0 auto 14px}
+.shead{display:flex;gap:16px;align-items:center;background:var(--pc);border-radius:28px;padding:14px 18px;color:var(--opc)} .shead h2{font-size:28px;font-weight:500} .shead small{color:inherit;opacity:.75}
+.step{display:flex;justify-content:space-between;align-items:center;background:var(--ch);border-radius:28px;padding:10px;margin-top:10px;font-size:22px;font-weight:500}
+.rb{width:52px;height:52px;border-radius:26px;background:var(--sc);color:var(--osc);display:grid;place-items:center;font-size:24px}
+.field{margin-top:10px;border:1px solid var(--ol);border-radius:16px;padding:16px;color:var(--ov)}
+.acts{display:flex;gap:8px;margin-top:12px} .btn{flex:1;text-align:center;border-radius:22px;padding:14px;font-weight:500}
+.tonal{background:var(--tc);color:var(--otc)} .out{border:1px solid var(--ol)} .fill{margin-top:8px;background:var(--p);color:var(--op);border-radius:28px;padding:17px;font-size:16px}
+</style><div class="row">
+<div class="col"><div class="phone hell"><div class="status"><span>18:30</span><span>◖●●● ▮</span></div>
+<div class="top"><div><small>Wocheneinkauf ▾</small><h1>Familie</h1></div><div class="stack"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:28px;height:28px"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:28px;height:28px"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:28px;height:28px"></div></div>
+<div class="hero"><div><b>7 noch zu holen</b><span>Anna ist im Laden</span></div><div class="ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle class="v" cx="24" cy="24" r="20" stroke-dasharray="38 126" transform="rotate(-90 24 24)"/></svg><i>3/10</i></div></div>
+<div class="tiles">
+<div class="tile t1 big"><img class="p" src="bilder/frei/ruebli.png" style="width:92px;height:92px"><b>Rüebli</b><small>1 kg</small></div><div class="tile t2 "><img class="p" src="bilder/frei/milch.png" style="width:62px;height:62px"><b>Milch</b><small>2 l</small></div><div class="tile t3 "><img class="p" src="bilder/frei/eier.png" style="width:62px;height:62px"><b>Eier</b><small>6</small></div>
+<div class="tile t3 "><img class="p" src="bilder/frei/tomate.png" style="width:62px;height:62px"><b>Tomaten</b><small>&nbsp;</small></div><div class="tile t1 "><img class="p" src="bilder/frei/gurke.png" style="width:62px;height:62px"><b>Gurke</b><small>&nbsp;</small></div><div class="tile t2 big"><img class="p" src="bilder/frei/brot.png" style="width:92px;height:92px"><b>Brot</b><small>dunkel</small></div>
+<div class="tile t2 "><img class="p" src="bilder/frei/butter.png" style="width:62px;height:62px"><b>Butter</b><small>&nbsp;</small></div><div class="tile t1 "><img class="p" src="bilder/frei/apfel.png" style="width:62px;height:62px"><b>Äpfel</b><small>5</small></div>
+</div>
+<div class="bartool"><span class="seg on">Offen</span><span class="seg">Im Wägeli</span><span class="seg">Verlauf</span><span class="plus">＋</span></div>
+</div><div class="cap">Liste, hell</div></div>
+<div class="col"><div class="phone dunkel"><div class="status"><span>18:30</span><span>◖●●● ▮</span></div>
+<div class="top"><div><small>Wocheneinkauf ▾</small><h1>Familie</h1></div><div class="stack"><img class="av" src="../android/app/src/main/assets/avatare/f2.webp" style="width:28px;height:28px"><img class="av" src="../android/app/src/main/assets/avatare/m1.webp" style="width:28px;height:28px"><img class="av" src="../android/app/src/main/assets/avatare/g3.webp" style="width:28px;height:28px"></div></div>
+<div class="hero"><div><b>7 noch zu holen</b><span>Anna ist im Laden</span></div><div class="ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle class="v" cx="24" cy="24" r="20" stroke-dasharray="38 126" transform="rotate(-90 24 24)"/></svg><i>3/10</i></div></div>
+<div class="tiles">
+<div class="tile t1 big"><img class="p" src="bilder/frei/ruebli.png" style="width:92px;height:92px"><b>Rüebli</b><small>1 kg</small></div><div class="tile t2 "><img class="p" src="bilder/frei/milch.png" style="width:62px;height:62px"><b>Milch</b><small>2 l</small></div><div class="tile t3 "><img class="p" src="bilder/frei/eier.png" style="width:62px;height:62px"><b>Eier</b><small>6</small></div>
+<div class="tile t3 "><img class="p" src="bilder/frei/tomate.png" style="width:62px;height:62px"><b>Tomaten</b><small>&nbsp;</small></div><div class="tile t1 "><img class="p" src="bilder/frei/gurke.png" style="width:62px;height:62px"><b>Gurke</b><small>&nbsp;</small></div><div class="tile t2 big"><img class="p" src="bilder/frei/brot.png" style="width:92px;height:92px"><b>Brot</b><small>dunkel</small></div>
+<div class="tile t2 "><img class="p" src="bilder/frei/butter.png" style="width:62px;height:62px"><b>Butter</b><small>&nbsp;</small></div><div class="tile t1 "><img class="p" src="bilder/frei/apfel.png" style="width:62px;height:62px"><b>Äpfel</b><small>5</small></div>
+</div>
+<div class="bartool"><span class="seg on">Offen</span><span class="seg">Im Wägeli</span><span class="seg">Verlauf</span><span class="plus">＋</span></div>
+</div><div class="cap">Liste, dunkel</div></div>
+<div class="col"><div class="phone hell"><div class="status"><span>18:30</span><span>◖●●● ▮</span></div>
+<div class="sbar"><span>←</span><em>Banane</em><span>🎙</span></div>
+<div class="chips"><span class="chip on">Alle</span><span class="chip">Zuletzt</span><span class="chip">Häufig</span><span class="chip">Obst</span></div>
+<div class="sech">Vorschläge</div>
+<div class="tiles four">
+<div class="tile s t1"><img class="p" src="bilder/frei/banane.png" style="width:58px;height:58px"><b>Banane</b></div><div class="tile s t3"><img class="p" src="bilder/frei/apfel.png" style="width:58px;height:58px"><b>Apfel</b></div><div class="tile s t1"><img class="p" src="bilder/frei/avocado.png" style="width:58px;height:58px"><b>Avocado</b></div><div class="tile s t2"><img class="p" src="bilder/frei/aprikosen.png" style="width:58px;height:58px"><b>Aprikosen</b></div>
+<div class="tile s t2"><img class="p" src="bilder/frei/ananas.png" style="width:58px;height:58px"><b>Ananas</b></div><div class="tile s t3"><img class="p" src="bilder/frei/aubergine.png" style="width:58px;height:58px"><b>Aubergine</b></div><div class="tile s t1"><img class="p" src="bilder/frei/artischocken.png" style="width:58px;height:58px"><b>Artischocke</b></div><div class="tile s t2"><img class="p" src="bilder/frei/baguette.png" style="width:58px;height:58px"><b>Baguette</b></div>
+</div>
+<div class="newrow">＋ «Banane» als eigenen Artikel dazuschreiben</div>
+<div class="kbd"></div>
+</div><div class="cap">Artikelwahl</div></div>
+<div class="col"><div class="phone hell scrim"><div class="status"><span>18:30</span><span>◖●●● ▮</span></div>
+<div class="sheet">
+<div class="grab"></div>
+<div class="shead"><img class="p" src="bilder/frei/ruebli.png" style="width:84px;height:84px"><div><h2>Rüebli</h2><small>Gemüse · Anna, 18:12</small></div></div>
+<div class="step"><span class="rb">−</span><b>1 kg</b><span class="rb">＋</span></div>
+<div class="field">Notiz: «bio, keine zu grossen»</div>
+<div class="acts"><span class="btn tonal">Nicht gefunden</span><span class="btn out">Entfernen</span></div>
+<div class="btn fill">Speichern</div>
+</div></div><div class="cap">Detailblatt</div></div></div>

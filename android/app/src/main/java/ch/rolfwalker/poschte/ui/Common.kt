@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -71,7 +72,7 @@ private fun picture(context: Context, path: String): Bitmap? = loaded[path]
 
 private val letterColors = listOf(Brand.petrol, Color(0xFFC0476B), Color(0xFF6D4A9A), Color(0xFF2F6F9F), Color(0xFFB0413E))
 
-/** The picture of an item on a white card, or a placeholder. */
+/** The picture of an item, cut free so that it sits on whatever colour is behind it, or a placeholder. */
 @Composable
 fun ItemImage(name: String, catalogKey: String, size: Dp) {
     val context = LocalContext.current
@@ -80,11 +81,11 @@ fun ItemImage(name: String, catalogKey: String, size: Dp) {
         if (key.isEmpty()) null else picture(context, "artikel/$key")?.asImageBitmap()
     }
     if (image != null) {
-        Image(image, null, Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Color.White))
+        Image(image, null, Modifier.size(size), contentScale = ContentScale.Fit)
     } else {
         // Own items have no picture yet: the same neutral basket for all of them.
-        Box(Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(Color.White), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(size * 0.68f), tint = Brand.petrol)
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(size * 0.8f), tint = LocalContentColor.current)
         }
     }
 }

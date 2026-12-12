@@ -235,7 +235,7 @@ private fun AisleButton(label: String, image: String, colour: Color, selected: B
             if (image.isEmpty()) {
                 Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(28.dp))
             } else {
-                Box(Modifier.background(Color.White, RoundedCornerShape(13.dp)).padding(2.dp)) { ItemImage(label, image, 38.dp) }
+                ItemImage(label, image, 42.dp)
             }
         }
         Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

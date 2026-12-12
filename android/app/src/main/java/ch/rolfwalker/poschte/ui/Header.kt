@@ -45,9 +45,27 @@ import androidx.compose.ui.unit.sp
 import ch.rolfwalker.poschte.R
 import ch.rolfwalker.poschte.core.Aisle
 
-/** The colour of a category in the current theme. */
+/** The tone of an aisle: the three container colours of the scheme in turn, so the tiles follow the wallpaper. */
 @Composable
-fun aisleColor(category: String): Color = Aisle.of(category).let { Color(if (isSystemInDarkTheme()) it.dark else it.light) }
+fun aisleColor(category: String): Color = MaterialTheme.colorScheme.let {
+    when (Aisle.all.indexOfFirst { a -> a.category == category }.let { i -> if (i < 0) -1 else i % 3 }) {
+        0 -> it.primaryContainer
+        1 -> it.secondaryContainer
+        2 -> it.tertiaryContainer
+        else -> it.surfaceContainerHighest
+    }
+}
+
+/** The text colour that belongs on [aisleColor]. */
+@Composable
+fun aisleOn(category: String): Color = MaterialTheme.colorScheme.let {
+    when (Aisle.all.indexOfFirst { a -> a.category == category }.let { i -> if (i < 0) -1 else i % 3 }) {
+        0 -> it.onPrimaryContainer
+        1 -> it.onSecondaryContainer
+        2 -> it.onTertiaryContainer
+        else -> it.onSurface
+    }
+}
 
 /** For the content under a [Header], which already keeps clear of the status bar. */
 @Composable
@@ -109,7 +127,7 @@ fun Header(
 /** A face never stands alone: the name is always written next to it. */
 @Composable
 fun PersonPill(name: String, avatar: String) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(
             Modifier.padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -120,19 +138,19 @@ fun PersonPill(name: String, avatar: String) {
     }
 }
 
-/** A chip that turns petrol when chosen. */
+/** A chip that gets the tonal container colour when chosen. */
 @Composable
 fun BrandChip(selected: Boolean, label: String, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = { Text(label, fontWeight = FontWeight.SemiBold) },
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(12.dp),
         border = null,
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
     )
 }

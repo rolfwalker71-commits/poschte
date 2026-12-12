@@ -52,7 +52,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val message by store.message.collectAsState()
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var vibration by remember { mutableStateOf(prefs.getBoolean("vibration", true)) }
-    var tiles by remember { mutableStateOf(prefs.getBoolean("kacheln", false)) }
+    var tiles by remember { mutableStateOf(prefs.getBoolean("kacheln", true)) }
     var invite by remember { mutableStateOf<Invite?>(null) }
     var rename by remember { mutableStateOf(false) }
     var pickAvatar by remember { mutableStateOf(false) }

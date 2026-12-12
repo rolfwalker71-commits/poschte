@@ -58,7 +58,7 @@ fun ItemTile(
     ) {
         Box(Modifier.combinedClickable(enabled = enabled, onClickLabel = clickLabel, onLongClick = onLong, onClick = onClick).fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().heightIn(min = if (big) 222.dp else 108.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().heightIn(min = if (big) 222.dp else 134.dp).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Box(Modifier.alpha(if (missing) 0.4f else 1f)) { ItemImage(name, catalogKey, if (big) 92.dp else 58.dp) }
@@ -71,7 +71,7 @@ fun ItemTile(
                         Text("nicht gefunden", fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
                     if (info.isNotEmpty()) {
-                        Text(info, fontSize = 12.sp, lineHeight = 14.sp, color = LocalContentColor.current.copy(alpha = 0.72f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(info, fontSize = 12.sp, lineHeight = 14.sp, color = LocalContentColor.current.copy(alpha = 0.72f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

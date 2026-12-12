@@ -251,10 +251,10 @@ fun ListScreen(
                         horizontalArrangement = Arrangement.spacedBy(tileGap + 2.dp),
                         verticalItemSpacing = tileGap + 2.dp,
                     ) {
-                        itemsIndexed(sorted, key = { _, item -> item.id }) { index, item ->
+                        itemsIndexed(sorted, key = { _, item -> item.id }) { _, item ->
                             ItemTile(
                                 item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent,
-                                missing = item.missingAt != null, big = index % 5 == 0,
+                                missing = item.missingAt != null,
                                 clickLabel = "Gekauft", onLong = { editing = item.id }, onClick = { buy(item, true) },
                             )
                         }

@@ -114,23 +114,23 @@ class ListWidget : GlanceAppWidget() {
     private fun Line(context: Context, item: Item) {
         Box(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {
             Row(
-                GlanceModifier.fillMaxWidth().cornerRadius(16.dp).background(aisle(item.category)).padding(6.dp)
+                GlanceModifier.fillMaxWidth().cornerRadius(20.dp).background(aisle(item.category)).padding(6.dp)
                     .clickable(actionRunCallback<BoughtAction>(actionParametersOf(itemKey to item.id, boughtKey to true))),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WidgetPicture(context, item.name, item.catalogKey, 36.dp)
                 Spacer(GlanceModifier.width(10.dp))
                 Column(GlanceModifier.defaultWeight()) {
-                    Text(item.name, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold))
+                    Text(item.name, maxLines = 1, style = TextStyle(color = aisleOn(item.category), fontSize = 14.sp, fontWeight = FontWeight.Bold))
                     val info = listOfNotNull(item.quantity.ifBlank { null }, item.note.ifBlank { null }, "dringend".takeIf { item.urgent })
                         .joinToString(", ")
                     if (info.isNotEmpty()) {
-                        Text(info, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp))
+                        Text(info, maxLines = 1, style = TextStyle(color = aisleOn(item.category), fontSize = 12.sp))
                     }
                 }
                 Image(
                     ImageProvider(R.drawable.ic_circle), "${item.name} als gekauft markieren", GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.secondary),
+                    colorFilter = ColorFilter.tint(aisleOn(item.category)),
                 )
             }
         }

@@ -15,6 +15,9 @@ function buy(item, bought) {
 }
 
 export function listView(root, go) {
+  // «Im Wägeli» zeigt statt der offenen Artikel, was gerade gekauft wurde.
+  let showBought = false;
+
   function render() {
     const scroll = root.querySelector('.rollt')?.scrollTop ?? 0;
     const data = store.data();
@@ -26,23 +29,26 @@ export function listView(root, go) {
     const mine = plans.find((p) => p.userId === me);
 
     const top = header({
+      klasse: 'liste',
       title: group?.name ?? (list ? 'Privat' : 'Poschte!'),
       onTitle: () => go('gruppen'),
       trailing: [
         !group && h('button.nackt', { type: 'button', onclick: () => go('gruppen') }, 'Gruppen'),
-        list && h('button.nackt', { type: 'button', onclick: () => go('verlauf'), 'aria-label': 'Verlauf' }, icon('history')),
         h('button.nackt', { type: 'button', onclick: () => go('einstellungen'), 'aria-label': 'Einstellungen' }, icon('gear')),
       ],
-      beside: list?.groupId && h(`button.imladen${there ? '.an' : ''}`, {
-        type: 'button',
-        onclick: () => (there ? store.request('DELETE', '/api/shopping') : store.request('PUT', '/api/shopping', { listId: list.id })),
-      }, there ? 'Ich bin im Laden ✓' : 'Ich bin im Laden'),
-      below: group && h('div.leiste', {},
-        h('button.pillen', { type: 'button', onclick: () => go('gruppen'), 'aria-label': 'Gruppen' },
-          group.members.map((m) => personPill(m.name, m.avatar))),
-        // Vorher sagen, wann man geht, damit die anderen noch etwas ergänzen können.
-        list && !there && h(`button.imladen${mine ? '.an' : ''}`, { type: 'button', onclick: () => announce(list.id, mine?.at) },
-          mine ? `Ich gehe ${L.planned(mine.at)} ✓` : 'Ich gehe um …')),
+      below: [
+        group && h('div.leiste', {},
+          h('button.pillen', { type: 'button', onclick: () => go('gruppen'), 'aria-label': 'Gruppen' },
+            group.members.map((m) => personPill(m.name, m.avatar)))),
+        list?.groupId && h('div.aktionen', {},
+          h(`button.imladen${there ? '.an' : ''}`, {
+            type: 'button',
+            onclick: () => (there ? store.request('DELETE', '/api/shopping') : store.request('PUT', '/api/shopping', { listId: list.id })),
+          }, there ? 'Ich bin im Laden ✓' : 'Ich bin im Laden'),
+          // Vorher sagen, wann man geht, damit die anderen noch etwas ergänzen können.
+          !there && h(`button.imladen${mine ? '.an' : ''}`, { type: 'button', onclick: () => announce(list.id, mine?.at) },
+            mine ? `Ich gehe ${L.planned(mine.at)} ✓` : 'Ich gehe um …')),
+      ],
     });
 
     const chips = h('div.chips', {}, data.lists.map((entry) => {
@@ -69,7 +75,7 @@ export function listView(root, go) {
     const open = L.openItems(data, list.id);
     const bought = L.boughtItems(data, list.id).filter((i) => L.recent(i.boughtAt, 12));
     const others = data.shopping.filter((s) => s.listId === list.id && s.userId !== me);
-    const body = h('main.rollt', {},
+    const body = h('main.rollt.mitleiste', {},
       chips, notices,
       others.map((s) => h('div.banner', {},
         avatar(L.personName(data, s.userId), L.person(data, s.userId)?.avatar, 28),
@@ -77,30 +83,29 @@ export function listView(root, go) {
       plans.filter((p) => p.userId !== me).map((p) => h('div.banner', {},
         avatar(L.personName(data, p.userId), L.person(data, p.userId)?.avatar, 28),
         `${L.personName(data, p.userId)} geht ${L.planWords(p.at)} poschte`)),
-      open.length ? [progress(open.length, bought.length), items(L.sortOpen(open))] : done(data, list.id, bought.length > 0));
+      showBought ? boughtList(data, bought)
+        : open.length ? [progress(open.length, bought.length, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : ''), items(L.sortOpen(open))]
+          : done(data, list.id, bought.length > 0));
 
     root.replaceChildren(...[
-      top, body, bought.length && receipt(data, bought),
-      h('div.unten', {}, h('button.gross', { type: 'button', onclick: () => go('artikel') }, icon('plus'), 'Artikel hinzufügen')),
+      top, body, bar(bought.length),
     ].filter(Boolean));
     body.scrollTop = scroll;
   }
 
-  /** Das Wägeli rückt vor, je mehr darin liegt. */
-  function progress(open, bought) {
+  /** Die grosse Karte oben: was noch zu holen ist, dazu ein Ring, der sich mit jedem Artikel im Wägeli füllt. */
+  function progress(open, bought, hint) {
     const share = bought / (open + bought);
-    return h('div.fortschritt', {},
-      h('div.zeile', {}, h('b', {}, `${open} noch zu holen`), bought > 0 && h('span', {}, `${bought} von ${open + bought} im Wägeli`)),
-      h('div.balken', { 'aria-hidden': 'true' },
-        h('div.spur', {}, h('div.voll', { style: { width: `${share * 100}%` } })),
-        h('picture', {},
-          h('source', { srcset: '/bilder/nacht/wagen.png', media: '(prefers-color-scheme: dark)' }),
-          h('img', { src: '/bilder/wagen.png', alt: '', style: { left: `calc((100% - 32px) * ${share})` } }))));
+    const ring = h('div.ring', { 'aria-hidden': 'true' });
+    ring.style.setProperty('--anteil', String(Math.round(share * 100)));
+    return h('div.held', {},
+      h('div.was', {}, h('b', {}, `${open} noch zu holen`), h('span', {}, hint || (bought > 0 ? `${bought} im Wägeli` : 'Noch nichts im Wägeli'))),
+      h('div.ringbox', { 'aria-hidden': 'true' }, ring, `${bought}/${open + bought}`));
   }
 
   function items(sorted) {
-    if (store.settings.kacheln) {
-      return h('div.raster', {}, sorted.map((item) => tile({
+    if (store.settings.kacheln !== false) {
+      return h('div.raster.mix', {}, sorted.map((item) => tile({
         name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent,
         missing: !!item.missingAt,
         label: 'Gekauft', onTap: () => buy(item, true), onLong: () => edit(item),
@@ -148,13 +153,26 @@ export function listView(root, go) {
   }
 
   /** Gerade gekauft, von wem und wann. Antippen setzt es zurück auf die Liste. */
-  function receipt(data, bought) {
-    return h('section.beleg', {}, h('b', {}, 'Gerade gekauft'), bought.map((item) => {
+  function boughtList(data, bought) {
+    if (!bought.length) return h('p.hinweis', {}, 'Noch nichts im Wägeli.');
+    return h('div.gekauftliste', {}, bought.map((item) => {
       const buyer = L.personName(data, item.boughtBy);
-      return h('button', { type: 'button', onclick: () => buy(item, false), 'aria-label': `${item.name} zurück auf die Liste` },
-        h('s', {}, item.name), avatar(buyer, L.person(data, item.boughtBy)?.avatar, 24),
+      return h('button.eintrag', { type: 'button', onclick: () => buy(item, false), 'aria-label': `${item.name} zurück auf die Liste` },
+        itemImage(item.name, item.catalogKey, 40), h('s', {}, item.name), avatar(buyer, L.person(data, item.boughtBy)?.avatar, 24),
         h('span', {}, `${buyer}, ${L.moment(item.boughtAt)}`));
     }));
+  }
+
+  /** Die Leiste, die über der Liste schwebt: Ansicht, Verlauf und der runde Knopf zum Hinzufügen. */
+  function bar(count) {
+    const segment = (label, on, value) => h(`button.segment${on ? '.an' : ''}`, {
+      type: 'button', 'aria-pressed': String(on), onclick: () => { showBought = value; render(); },
+    }, label);
+    return h('nav.schweber', { 'aria-label': 'Ansicht' },
+      segment('Offen', !showBought, false),
+      segment(count > 0 ? `Im Wägeli · ${count}` : 'Im Wägeli', showBought, true),
+      h('button.nackt', { type: 'button', onclick: () => go('verlauf'), 'aria-label': 'Verlauf' }, icon('history')),
+      h('button.plusrund', { type: 'button', onclick: () => go('artikel'), 'aria-label': 'Artikel hinzufügen' }, icon('plus', 26)));
   }
 
   /** Wann gehst du? Eine Zeit, die heute vorbei ist, meint morgen. */
@@ -205,7 +223,7 @@ export function listView(root, go) {
       const changed = () => ['quantity', 'note', 'urgent', 'offer', 'optional'].some((key) => edited()[key] !== item[key]);
       return [
         // Der Fokus liegt auf dem Kopf, damit auf dem iPhone nicht sofort die Tastatur aufgeht.
-        h('div.artikelkopf', { tabIndex: -1, autofocus: true }, itemImage(item.name, item.catalogKey, 40), h('h2', {}, item.name),
+        aisleStyle(h('div.artikelkopf', { tabIndex: -1, autofocus: true }, itemImage(item.name, item.catalogKey, 64), h('h2', {}, item.name),
           // Für die Person vor dem leeren Regal.
           h('button.chip', {
             type: 'button',
@@ -214,7 +232,7 @@ export function listView(root, go) {
               if (changed()) store.change(edited());
               store.setMissing(item, !item.missingAt);
             },
-          }, item.missingAt ? 'Doch da' : 'Nicht gefunden')),
+          }, item.missingAt ? 'Doch da' : 'Nicht gefunden')), item.category),
         item.missingAt && h('p.fehler', {},
           `${L.personName(store.data(), item.missingBy)} hat das nicht gefunden, ${L.moment(item.missingAt)}`),
         h('label', {}, 'Menge', quantity),

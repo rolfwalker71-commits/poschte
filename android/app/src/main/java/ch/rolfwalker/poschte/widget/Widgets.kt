@@ -1,6 +1,7 @@
 package ch.rolfwalker.poschte.widget
 
 import android.content.Context
+import android.os.Build
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -8,6 +9,7 @@ import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.glance.color.ColorProvider
+import androidx.glance.unit.ColorProvider
 import ch.rolfwalker.poschte.core.Aisle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -155,18 +157,42 @@ private val colors = ColorProviders(light = light, dark = dark)
 /** The card colour of the app; Glance would derive a greenish tone of its own. */
 private val frame = ColorProvider(day = light.surfaceContainer, night = dark.surfaceContainer)
 
-/** The same aisle colours as in the app. */
-fun aisle(category: String) = Aisle.of(category).let { ColorProvider(day = Color(it.light), night = Color(it.dark)) }
+/** The same tones as in the app: the three container colours of the theme in turn, one per aisle. */
+private fun toneOf(category: String) = Aisle.all.indexOfFirst { it.category == category }.let { if (it < 0) -1 else it % 3 }
+
+@Composable
+fun aisle(category: String): ColorProvider = GlanceTheme.colors.let {
+    when (toneOf(category)) {
+        0 -> it.primaryContainer
+        1 -> it.secondaryContainer
+        2 -> it.tertiaryContainer
+        else -> it.surfaceVariant
+    }
+}
+
+/** The text colour that belongs on [aisle]. */
+@Composable
+fun aisleOn(category: String): ColorProvider = GlanceTheme.colors.let {
+    when (toneOf(category)) {
+        0 -> it.onPrimaryContainer
+        1 -> it.onSecondaryContainer
+        2 -> it.onTertiaryContainer
+        else -> it.onSurfaceVariant
+    }
+}
 
 /** Common frame of both widgets: brand colours and a rounded background. */
 @Composable
 fun WidgetFrame(content: @Composable () -> Unit) {
-    GlanceTheme(colors) {
+    // Material You: Android 12 and up colour the widgets from the wallpaper, older ones keep the petrol palette.
+    val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val body: @Composable () -> Unit = {
         Box(
-            GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(24.dp)
-                .background(frame).padding(10.dp),
+            GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(28.dp)
+                .background(if (dynamic) GlanceTheme.colors.widgetBackground else frame).padding(10.dp),
         ) { content() }
     }
+    if (dynamic) GlanceTheme { body() } else GlanceTheme(colors) { body() }
 }
 
 /** A single sentence instead of content, opening the app on tap. */
@@ -187,13 +213,13 @@ private fun picture(context: Context, key: String): Bitmap? = pictures[key]
         ?.let { Bitmap.createScaledBitmap(it, 96, 96, true) }
         ?.also { pictures.put(key, it) }
 
-/** The picture of an item on a white card, or the neutral basket. */
+/** The picture of an item, cut free so that it sits on the tone behind it, or the neutral basket. */
 @Composable
 fun WidgetPicture(context: Context, name: String, catalogKey: String, size: Dp) {
     val key = catalogKey.ifEmpty { Catalog.exact(name)?.image.orEmpty() }
     val image = if (key.isEmpty()) null else picture(context, key)
     Box(
-        GlanceModifier.size(size).cornerRadius(12.dp).background(Color.White),
+        GlanceModifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
         if (image != null) {

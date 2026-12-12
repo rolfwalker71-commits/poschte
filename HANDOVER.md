@@ -105,3 +105,9 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Hinweis: Der Emulator wird von mehreren Sessions gleichzeitig benutzt; vor jedem Tippen prüfen, dass Poschte im Vordergrund ist.
 - **Geprüft:** Unit-Tests, Debug-Build im Emulator (Android 16, dynamische Farben): Beitritt, Liste hell/dunkel, Artikelwahl, Abhaken mit Ring, «Im Wägeli», Detailblatt.
 - **Nicht geprüft:** Android 11 (Petrol-Ausweichpalette), Widgets mit den neuen Bildern, verkleinerter Release-Build, Listenansicht (Zettel), Verlauf und Gruppen im neuen Stil, echtes Handy. Web-App unverändert (Bilder sind aber auch dort jetzt transparent).
+
+## 12.12.2026: Web-App und Widgets im Material-You-Stil, Android 0.5.0 (2026121202), Server 0.5.0
+- Web-App: Tonfarben je Gang (drei Töne reihum, hell/dunkel), Kacheln ohne weisse Platte (jede fünfte gross), grosse Karte mit Ring (conic-gradient), schwebende Leiste (Offen / Im Wägeli / Verlauf / Plus), Detailblatt in Gangfarbe, Kacheln als Standard. Service-Worker-Cache `poschte-5`.
+- Widgets: Gangfarben aus dem Theme (`aisle`/`aisleOn`), ab Android 12 dynamische Farben, Bilder ohne weisse Platte.
+- **Geprüft:** Server-Tests, Typecheck, Web im Browser (390 px, hell und dunkel, Liste, Im Wägeli, Detailblatt), Widgets kompilieren.
+- **Nicht geprüft:** Widgets auf dem Emulator/Handy, iPhone-Safari (`mask`/`color-mix`), Verlauf/Artikelwahl/Gruppen im Web im neuen Stil. Der Proxmox-Server muss das neue Image ziehen.

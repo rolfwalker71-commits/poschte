@@ -1,14 +1,17 @@
-/* Farben und Formen wie in der Android-App (ui/Theme.kt, ui/Header.kt, mockups/08-konzepte.png, B). */
+/* Farben und Formen wie in der Android-App (ui/Theme.kt, ui/Header.kt, mockups/11-variante-a.png). Das iPhone kennt keine
+   dynamischen Farben: die drei Tonfarben sind feste Töne zur Petrol-Palette. */
 @font-face { font-family: Varela; src: url(/schrift/varela_round.ttf); font-display: swap; }
 :root {
   --grund: #F4F8F7; --schrift: #10302F; --leise: #53706E; --karte: #fff; --matt: #E2EDEB;
   --petrol: #0E7C7B; --auf-petrol: #fff; --hell-petrol: #CDEBE8; --rot: #B3261E; --rand: #6F8F8C;
+  --hoch: #EAF2F1; --pc: #CDEBE8; --opc: #08403F; --sc: #D5E3F0; --osc: #10263A; --tc: #E4DDF3; --otc: #2A1B47;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --grund: #0C1716; --schrift: #E7F2F0; --leise: #A9C4C1; --karte: #162726; --matt: #243D3B;
     --petrol: #7FD8CF; --auf-petrol: #00322F; --hell-petrol: #14504E; --rot: #F2B8B5;
+    --hoch: #1D3231; --pc: #14504E; --opc: #C6F2EC; --sc: #2B3F52; --osc: #D5E3F0; --tc: #3D3354; --otc: #E6DDFA;
   }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -26,7 +29,7 @@ h1 { font-size: 29px; line-height: 1.2; }
 h2 { font-size: 23px; line-height: 1.25; }
 a { color: inherit; }
 
-#app { height: 100%; height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
+#app { position: relative; height: 100%; height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
 .rollt { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px 20px; min-height: 0; }
 .rollt > * + * { margin-top: 10px; }
 
@@ -44,7 +47,7 @@ a { color: inherit; }
 .imladen.an { background: var(--petrol) !important; color: var(--auf-petrol); }
 .leiste { display: flex; align-items: center; gap: 6px; padding-top: 8px; }
 .pillen { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; scrollbar-width: none; }
-.pille { display: inline-flex; align-items: center; gap: 6px; flex: none; background: var(--karte); border-radius: 20px; padding: 3px 10px 3px 3px; font-size: 13px; font-weight: 600; }
+.pille { display: inline-flex; align-items: center; gap: 6px; flex: none; background: var(--hoch); border-radius: 20px; padding: 3px 10px 3px 3px; font-size: 13px; font-weight: 600; }
 .suche { width: calc(100% - 4px); margin-top: 6px; border: 0; border-radius: 28px; padding: 13px 18px; background: var(--karte); color: var(--schrift); -webkit-appearance: none; }
 
 /* Knöpfe */
@@ -56,13 +59,13 @@ a { color: inherit; }
 .rot { color: var(--rot); }
 .unten { padding: 10px 16px calc(env(safe-area-inset-bottom) + 10px); }
 .chips { display: flex; gap: 8px; overflow-x: auto; align-items: center; flex: none; }
-.chip { flex: none; border-radius: 20px; padding: 8px 14px; background: var(--matt); font-size: 14px; white-space: nowrap; }
-.chip.an { background: var(--petrol); color: var(--auf-petrol); }
+.chip { flex: none; border-radius: 12px; padding: 8px 14px; background: var(--hoch); font-size: 14px; white-space: nowrap; }
+.chip.an { background: var(--sc); color: var(--osc); }
 
 .hinweis, .leise { color: var(--leise); font-size: 13px; padding: 0 6px; }
 .fehler { color: var(--rot); padding: 0 6px; }
 .mitte { text-align: center; }
-.banner { display: flex; align-items: center; gap: 10px; border-radius: 28px; padding: 8px 12px 8px 8px; background: var(--hell-petrol); font-weight: 600; }
+.banner { display: flex; align-items: center; gap: 10px; border-radius: 28px; padding: 8px 12px 8px 8px; background: var(--tc); color: var(--otc); font-weight: 600; }
 .avatar { border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; }
 .buchstabe { color: #fff; font-weight: 700; }
 
@@ -87,7 +90,7 @@ a { color: inherit; }
 .kachel .name { font-size: 12px; font-weight: 700; line-height: 15px; margin-top: 4px; text-align: center; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; max-width: 100%; }
 .kachel small { font-size: 11px; color: var(--leise); text-align: center; line-height: 14px; }
 .dringend { position: absolute; top: 3px; right: 4px; width: 19px; height: 19px; border-radius: 50%; background: #D93025; color: #fff; font-size: 12px; line-height: 19px; }
-.bild { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; background: #fff; overflow: hidden; color: #0E7C7B; }
+.bild { flex: none; display: inline-flex; align-items: center; justify-content: center; color: currentColor; }
 .bild img { width: 100%; height: 100%; pointer-events: none; }
 .zeilen > * + * { margin-top: 6px; }
 .eintrag { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-radius: 14px; padding: 10px; }
@@ -209,3 +212,68 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
   html, body, #app { height: 100vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Material You (Variante A): Tonfarben je Gang, grosse Karte mit Ring, schwebende Leiste */
+.rollt.mitleiste { padding-bottom: calc(env(safe-area-inset-bottom) + 108px); }
+.kopf.liste .logo { display: none; }
+.kopf.liste .wort { font-size: 15px; color: var(--leise); }
+.kopf.liste .titelzeile h1 { font-size: 38px; line-height: 1.15; }
+.kopf.liste .leiste { display: block; }
+.kopf.liste .pillen { padding-bottom: 2px; }
+.kopf.liste .aktionen { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+.imladen { border: 0 !important; background: var(--sc) !important; color: var(--osc); font-weight: 500; padding: 9px 14px; }
+.imladen.an { background: var(--petrol) !important; color: var(--auf-petrol); }
+
+.ton0 { --ton: var(--pc); --aufton: var(--opc); }
+.ton1 { --ton: var(--sc); --aufton: var(--osc); }
+.ton2 { --ton: var(--tc); --aufton: var(--otc); }
+.tonx { --ton: var(--hoch); --aufton: var(--schrift); }
+:is(.kachel, .eintrag, .artikelkopf, .gangknopf > span):is(.ton0, .ton1, .ton2, .tonx) { background: var(--ton) !important; color: var(--aufton); }
+:is(.kachel, .eintrag, .artikelkopf):is(.ton0, .ton1, .ton2, .tonx) small { color: inherit; opacity: .72; }
+
+.raster { gap: 8px; }
+.kachel { align-items: flex-start; justify-content: space-between; text-align: left; border-radius: 24px; min-height: 108px; padding: 10px 12px; }
+.kachel .name { font-weight: 500; font-size: 14px; line-height: 17px; text-align: left; margin-top: 6px; }
+.kachel small { text-align: left; }
+.kachel .bild { margin-left: -2px; }
+.kachel .dringend { top: 8px; right: 8px; background: var(--rot); color: var(--grund); }
+.raster.mix { grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; }
+.raster.mix .kachel:nth-child(5n+1) { grid-row: span 2; border-radius: 32px; min-height: 222px; }
+.raster.mix .kachel:nth-child(5n+1) .bild { width: 92px !important; height: 92px !important; }
+.raster.mix .kachel:nth-child(5n+1) .name { font-size: 16px; }
+
+.held { display: flex; align-items: center; gap: 12px; background: var(--pc); color: var(--opc); border-radius: 32px 32px 32px 10px; padding: 16px 22px; }
+.held .was { flex: 1; min-width: 0; }
+.held b { display: block; font-family: Varela, system-ui, sans-serif; font-weight: 400; font-size: 22px; line-height: 1.2; }
+.held span { font-size: 13px; opacity: .8; }
+.ringbox { position: relative; flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--petrol) calc(var(--anteil) * 1%), color-mix(in srgb, var(--opc) 16%, transparent) 0);
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 6px), #000 calc(100% - 5.5px));
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 6px), #000 calc(100% - 5.5px));
+}
+
+.gekauftliste { display: flex; flex-direction: column; gap: 2px; margin: 0 !important; }
+.gekauftliste > * { margin: 0 !important; background: var(--karte); border-radius: 6px; padding: 8px 14px; }
+.gekauftliste > :first-child { border-radius: 24px 24px 6px 6px; }
+.gekauftliste > :last-child { border-radius: 6px 6px 24px 24px; }
+.gekauftliste > :only-child { border-radius: 24px; }
+.gekauftliste s { flex: 1; min-width: 0; color: var(--leise); }
+.gekauftliste span:last-child { font-weight: 500; font-size: 13px; }
+
+.schweber {
+  position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 12px); height: 64px; z-index: 2;
+  display: flex; align-items: center; gap: 2px; padding: 0 8px; border-radius: 32px;
+  background: var(--hoch); box-shadow: 0 3px 14px rgba(0,0,0,.2);
+}
+.segment { border-radius: 20px; padding: 10px 14px; font-size: 14px; font-weight: 500; color: var(--leise); white-space: nowrap; }
+.segment.an { background: var(--sc); color: var(--osc); }
+.schweber .nackt { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--schrift); }
+.plusrund { margin-left: auto; width: 48px; height: 48px; border-radius: 50%; background: var(--petrol); color: var(--auf-petrol); display: inline-flex; align-items: center; justify-content: center; }
+
+.artikelkopf { padding: 12px 14px; border-radius: 28px; }
+.artikelkopf h2 { font-size: 24px; }
+.artikelkopf .chip { background: color-mix(in srgb, var(--aufton, var(--schrift)) 12%, transparent); color: inherit; }
+.gangknopf > span { border-radius: 18px; }
+.zettel .blattpapier { padding-bottom: 13px; }

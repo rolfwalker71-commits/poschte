@@ -1,5 +1,5 @@
 // Bausteine der Oberfläche. Texte von Menschen landen nur als Textknoten in der Seite, nie als HTML.
-import { aisle, exact } from './logik.js';
+import { aisle, aisles, exact } from './logik.js';
 
 /** h('div.klasse', { onclick }, kind, 'Text') */
 export function h(selector, props = {}, ...children) {
@@ -49,6 +49,9 @@ export function aisleStyle(element, category) {
   element.style.setProperty('--hell', colours.light);
   element.style.setProperty('--dunkel', colours.dark);
   element.classList.add('gang');
+  // Die drei Tonfarben der Palette reihum, je Gang eine; Android macht es genauso.
+  const index = aisles.findIndex((a) => a.category === category);
+  element.classList.add(index < 0 ? 'tonx' : `ton${index % 3}`);
   return element;
 }
 
@@ -109,9 +112,9 @@ export function tile({ name, category, image, info = '', urgent = false, missing
 }
 
 /** Logo und Schriftzug, darunter der grosse Titel. Auf jeder Ansicht gleich. */
-export function header({ title, onBack, onTitle, trailing = [], beside, below } = {}) {
+export function header({ title, onBack, onTitle, trailing = [], beside, below, klasse = '' } = {}) {
   return h('header', {},
-    h('div.kopf', {},
+    h(`div.kopf${klasse ? `.${klasse}` : ''}`, {},
       h('div.marke', {},
         onBack && h('button.nackt', { type: 'button', onclick: onBack, 'aria-label': 'Zurück' }, icon('back')),
         h('img.logo', { src: '/bilder/logo.png', alt: '' }),

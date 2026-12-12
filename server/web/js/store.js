@@ -11,7 +11,7 @@ const read = (key, fallback) => {
 };
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
-export const settings = read('poschte.settings', { kacheln: false, vibration: true, list: null });
+export const settings = read('poschte.settings', { kacheln: true, vibration: true, list: null });
 export function setSetting(key, value) {
   settings[key] = value;
   write('poschte.settings', settings);

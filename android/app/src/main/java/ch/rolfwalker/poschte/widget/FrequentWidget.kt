@@ -105,7 +105,7 @@ class FrequentWidget : GlanceAppWidget() {
                 Text(
                     if (often.onList) "✓ ${entry.name}" else entry.name,
                     maxLines = 1,
-                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 11.sp, textAlign = TextAlign.Center),
+                    style = TextStyle(color = aisleOn(entry.category), fontSize = 11.sp, textAlign = TextAlign.Center),
                 )
             }
         }

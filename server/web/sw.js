@@ -1,6 +1,6 @@
 // Damit die App ohne Empfang startet. Programm: zuerst vom Server (so ist es nach einem Update
 // sofort neu), sonst aus dem Speicher. Bilder und Schrift: aus dem Speicher, im Hintergrund erneuert.
-const CACHE = 'poschte-5';
+const CACHE = 'poschte-6';
 const SHELL = [
   '/', '/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/anmelden.js', '/js/artikel.js', '/js/gruppen.js', '/js/katalog.js', '/js/liste.js',

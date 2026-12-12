@@ -45,6 +45,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedButton
@@ -149,11 +150,15 @@ fun ListScreen(
     val plans = list?.let { data.plans(it.id) }.orEmpty()
     val myPlan = plans.firstOrNull { it.userId == me }
 
+    var flyers by remember { mutableStateOf(false) }
+    if (flyers) FlyerDialog { flyers = false }
+
     Column(Modifier.fillMaxSize()) {
         ListTop(
             title = group?.name ?: if (list == null) "Poschte!" else "Privat",
             onTitle = onGroup,
             onSettings = onSettings,
+            onFlyers = { flyers = true },
             showGroups = group == null,
             onGroup = onGroup,
         ) {
@@ -507,7 +512,7 @@ private fun FloatingBar(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ListTop(
-    title: String, onTitle: () -> Unit, onSettings: () -> Unit, showGroups: Boolean, onGroup: () -> Unit,
+    title: String, onTitle: () -> Unit, onSettings: () -> Unit, onFlyers: () -> Unit, showGroups: Boolean, onGroup: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -533,6 +538,7 @@ private fun ListTop(
                     )
                 }
                 if (showGroups) TextButton(onClick = onGroup) { Text("Gruppen") }
+                IconButton(onClick = onFlyers) { Icon(Icons.Filled.Newspaper, "Prospekte und Aktionen") }
                 IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
             }
             content()

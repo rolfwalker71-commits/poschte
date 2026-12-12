@@ -274,3 +274,7 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
 .artikelkopf .chip { background: color-mix(in srgb, var(--aufton, var(--schrift)) 12%, transparent); color: inherit; }
 .gangknopf > span { border-radius: 18px; }
 .zettel .blattpapier { padding-bottom: 13px; }
+
+.prospekte { display: flex; flex-direction: column; }
+.prospekte a { padding: 14px 4px; font-size: 17px; color: inherit; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.prospekte a:last-child { border-bottom: 0; }

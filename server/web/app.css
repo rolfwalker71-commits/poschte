@@ -238,6 +238,9 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
 .kachel .bild { margin-left: -2px; }
 .kachel .dringend { top: 8px; right: 8px; background: var(--rot); color: var(--grund); }
 .raster.mix { grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; }
+/* Auf der Liste sind die Bilder gross; die Auswahl zum Hinzufügen bleibt kompakt. */
+.raster.mix .kachel { min-height: 178px; }
+.raster.mix .kachel .bild { width: 87px !important; height: 87px !important; max-width: 100%; }
 
 .held { display: flex; align-items: center; gap: 12px; background: var(--pc); color: var(--opc); border-radius: 32px 32px 32px 10px; padding: 16px 22px; }
 .held .was { flex: 1; min-width: 0; }

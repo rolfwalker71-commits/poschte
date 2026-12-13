@@ -257,7 +257,7 @@ fun ListScreen(
                         itemsIndexed(sorted, key = { _, item -> item.id }) { _, item ->
                             ItemTile(
                                 item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent,
-                                missing = item.missingAt != null,
+                                missing = item.missingAt != null, large = true,
                                 clickLabel = "Gekauft", onLong = { editing = item.id }, onClick = { buy(item, true) },
                             )
                         }

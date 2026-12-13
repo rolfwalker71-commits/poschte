@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * An item as a tile in the tone of its aisle. The picture is cut free and sits straight on the colour;
- * a [big] tile is taller and shows it larger.
+ * a [large] tile (the cards on the list) shows it half as large again and is taller for it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -44,7 +44,7 @@ fun ItemTile(
     missing: Boolean = false,
     chosen: Boolean = false,
     enabled: Boolean = true,
-    big: Boolean = false,
+    large: Boolean = false,
     clickLabel: String? = null,
     onLong: (() -> Unit)? = null,
     onClick: () -> Unit,
@@ -53,18 +53,18 @@ fun ItemTile(
         modifier,
         color = aisleColor(category),
         contentColor = aisleOn(category),
-        shape = RoundedCornerShape(if (big) 32.dp else 24.dp),
+        shape = RoundedCornerShape(24.dp),
         border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Box(Modifier.combinedClickable(enabled = enabled, onClickLabel = clickLabel, onLongClick = onLong, onClick = onClick).fillMaxWidth()) {
             Column(
-                Modifier.fillMaxWidth().heightIn(min = if (big) 222.dp else 148.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().heightIn(min = if (large) 178.dp else 148.dp).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(Modifier.alpha(if (missing) 0.4f else 1f)) { ItemImage(name, catalogKey, if (big) 92.dp else 58.dp) }
+                Box(Modifier.alpha(if (missing) 0.4f else 1f)) { ItemImage(name, catalogKey, if (large) 87.dp else 58.dp) }
                 Column(Modifier.padding(top = 6.dp)) {
                     Text(
-                        name, style = tileName, fontWeight = FontWeight.Medium, fontSize = if (big) 16.sp else 14.sp,
+                        name, style = tileName, fontWeight = FontWeight.Medium, fontSize = 14.sp,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                     if (missing) {

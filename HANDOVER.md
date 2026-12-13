@@ -117,3 +117,6 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Android und Web: Preis, «Wiederholen» (Nie / 7 / 14 / 28 Tage), Aktion mit Laden und «Gültig bis»; Summe «ca. CHF …» in der grossen Karte; Hinweiskarte, wenn eine Aktion heute oder morgen endet. Kachel-Mindesthöhe 148, Info zweizeilig, Laden nur im Blatt und im Hinweis.
 - Keine Push-Erinnerung vor Ablauf (bräuchte neue Meldungsart in allen Clients).
 - **Geprüft:** Server-Tests (Migration, Felder, Wiederholung), Android-Unit-Tests, Android auf dem Emulator (Karte, Kacheln, Hinweis, Detailblatt), Web im Browser. **Nicht geprüft:** Wiederholung im echten Betrieb über Tage, Widgets mit den neuen Feldern, iPhone-Safari (Datumsfeld), Offline-Warteschlange mit den neuen Feldern.
+
+## 13.12.2026: 0.7.1 (2026121301)
+- Bilder auf den Karten der Liste rund 50% grösser (87 statt 58), Karten 178 hoch. Auswahl zum Hinzufügen und «Oft gebraucht» unverändert.

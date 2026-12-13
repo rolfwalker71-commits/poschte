@@ -119,4 +119,8 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - **Geprüft:** Server-Tests (Migration, Felder, Wiederholung), Android-Unit-Tests, Android auf dem Emulator (Karte, Kacheln, Hinweis, Detailblatt), Web im Browser. **Nicht geprüft:** Wiederholung im echten Betrieb über Tage, Widgets mit den neuen Feldern, iPhone-Safari (Datumsfeld), Offline-Warteschlange mit den neuen Feldern.
 
 ## 13.12.2026: 0.7.1 (2026121301)
-- Bilder auf den Karten der Liste rund 50% grösser (87 statt 58), Karten 178 hoch. Auswahl zum Hinzufügen und «Oft gebraucht» unverändert.
+- Bilder auf den Karten der Liste rund 50% grösser (87 statt 58). Auswahl zum Hinzufügen und «Oft gebraucht» unverändert.
+
+## 13.12.2026: 0.7.2 (2026121302)
+- Listenkarten 162 hoch (Web 168). Unter dem Bild höchstens drei Zeilen: einzeiliger Name mit zwei Infozeilen, zweizeiliger Name mit einer.
+- Geprüft: Emulator (Android) und Browser (Web); nicht auf echten Geräten.

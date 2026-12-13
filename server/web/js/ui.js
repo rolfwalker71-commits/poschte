@@ -104,8 +104,8 @@ export function tile({ name, category, image, info = '', urgent = false, missing
   const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}${missing ? '.fehlt' : ''}`, {
     type: 'button', disabled, 'aria-label': [label, name, missing ? 'nicht gefunden' : '', info, urgent ? 'dringend' : ''].filter(Boolean).join(', '),
     'aria-pressed': chosen ? 'true' : undefined,
-  }, itemImage(name, image, 58), h('span.name', {}, name), missing && h('small.weg', {}, 'nicht gefunden'),
-  info && h('small', {}, info),
+  }, itemImage(name, image, 58),
+  h('span.kacheltext', {}, h('span.name', {}, name), missing && h('small.weg', {}, 'nicht gefunden'), info && h('small', {}, info)),
   urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'));
   if (onTap) press(element, onTap, onLong);
   return aisleStyle(element, category);

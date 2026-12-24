@@ -133,3 +133,9 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 ## 24.12.2026: 0.7.4 (2026122402)
 - Karten der Einkaufsliste (Android und Web, auch Zettel-Ansicht): «Gekauft» jetzt per Doppeltippen statt Einfachtippen, damit ein versehentlicher Druck beim Wischen nichts ins Wägeli legt. Langer Druck öffnet weiter die Bearbeitung. TalkBack/Enter lösen direkt aus (`Tiles.kt` `onDouble`, Web `press(..., onDouble)`).
 - Geprüft: Server- und Android-Unit-Tests, Debug-Build; Doppeltippen selbst nicht auf Gerät/Browser ausprobiert. Kein Hinweis in der App für das neue Verhalten.
+
+## 24.12.2026: 0.8.0 (2026122403)
+- Hauptseite verdichtet (Android und Web): schmale Titelzeile mit Avatar-Stapel statt Namen, «Ich bin im Laden»/«Ich gehe um …» als Laden-Menü in der schwebenden Leiste, Listen-Chips nur bei mehreren Listen, flache Fortschrittszeile, Kopf scrollt weg (oben bleibt nur die Titelzeile mit «n offen»). Artikel beginnen bei rund 20 % statt 45 % der Höhe.
+- Neue Einstellung «Kompakte Ansicht» (vier Spalten, `kompakt`, Standard aus).
+- Listenkarten 142 dp (Web 146 px) mit fest reserviertem Platz für Name und Infozeilen.
+- Geprüft: Tests, Emulator (Kopf, Scrollen, Menü, Einstellung, kompakt, Kartenhöhe mit einem Namen); Web im Desktop-Browser bei 390 px (durch Hilfs-Agent). Nicht geprüft: Karten mit Infozeilen/zwei Namenszeilen/«nicht gefunden» nach der Höhenänderung, Zettel-Ansicht, Dunkelmodus, iPhone, zweite Person im Laden.

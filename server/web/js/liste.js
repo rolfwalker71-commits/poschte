@@ -1,7 +1,7 @@
 // Die Liste: was zu holen ist, wer im Laden ist, was gerade gekauft wurde.
 import * as L from './logik.js';
 import * as store from './store.js';
-import { aisleStyle, avatar, chip, dialog, h, header, icon, itemImage, personPill, press, tile } from './ui.js';
+import { aisleStyle, avatar, chip, dialog, h, icon, itemImage, press, tile } from './ui.js';
 
 const { details } = L;
 
@@ -14,9 +14,17 @@ function buy(item, bought) {
   store.setBought(item, bought);
 }
 
+let escape = null;
+
 export function listView(root, go) {
   // «Im Wägeli» zeigt statt der offenen Artikel, was gerade gekauft wurde.
   let showBought = false;
+  let menuOpen = false;
+  let watcher = null;
+  // Escape schliesst das Menü; beim erneuten Aufbau der Ansicht den alten Zuhörer ersetzen.
+  if (escape) document.removeEventListener('keydown', escape);
+  escape = (e) => { if (e.key === 'Escape' && menuOpen && root.isConnected) { menuOpen = false; render(); } };
+  document.addEventListener('keydown', escape);
 
   function render() {
     const scroll = root.querySelector('.rollt')?.scrollTop ?? 0;
@@ -28,30 +36,18 @@ export function listView(root, go) {
     const plans = list ? L.plans(data, list.id) : [];
     const mine = plans.find((p) => p.userId === me);
 
-    const top = header({
-      klasse: 'liste',
-      title: group?.name ?? (list ? 'Privat' : 'Poschte!'),
-      onTitle: () => go('gruppen'),
-      trailing: [
-        !group && h('button.nackt', { type: 'button', onclick: () => go('gruppen') }, 'Gruppen'),
-        h('button.nackt', { type: 'button', onclick: () => go('einstellungen'), 'aria-label': 'Einstellungen' }, icon('gear')),
-      ],
-      below: [
-        group && h('div.leiste', {},
-          h('button.pillen', { type: 'button', onclick: () => go('gruppen'), 'aria-label': 'Gruppen' },
-            group.members.map((m) => personPill(m.name, m.avatar)))),
-        list?.groupId && h('div.aktionen', {},
-          h(`button.imladen${there ? '.an' : ''}`, {
-            type: 'button',
-            onclick: () => (there ? store.request('DELETE', '/api/shopping') : store.request('PUT', '/api/shopping', { listId: list.id })),
-          }, there ? 'Ich bin im Laden ✓' : 'Ich bin im Laden'),
-          // Vorher sagen, wann man geht, damit die anderen noch etwas ergänzen können.
-          !there && h(`button.imladen${mine ? '.an' : ''}`, { type: 'button', onclick: () => announce(list.id, mine?.at) },
-            mine ? `Ich gehe ${L.planned(mine.at)} ✓` : 'Ich gehe um …')),
-      ],
-    });
+    const offen = h('span.offen', { hidden: true });
+    const top = h('header', {}, h('div.kopf.liste', {}, h('div.titelzeile', {},
+      h('h1', { onclick: () => go('gruppen') }, group?.name ?? (list ? 'Privat' : 'Poschte!')),
+      group && h('button.stapel', {
+        type: 'button', onclick: () => go('gruppen'), 'aria-label': `Gruppen: ${group.members.map((m) => m.name).join(', ')}`,
+      }, group.members.slice(0, 5).map((m) => avatar(m.name, m.avatar, 28)),
+      group.members.length > 5 && h('span.mehr', { 'aria-hidden': 'true' }, `+${group.members.length - 5}`)),
+      offen,
+      !group && h('button.nackt.gruppenknopf', { type: 'button', onclick: () => go('gruppen') }, 'Gruppen'),
+      h('button.nackt.zahnrad', { type: 'button', onclick: () => go('einstellungen'), 'aria-label': 'Einstellungen' }, icon('gear')))));
 
-    const chips = h('div.chips', {}, data.lists.map((entry) => {
+    const chips = data.lists.length > 1 && h('div.chips', {}, data.lists.map((entry) => {
       const owner = data.groups.find((g) => g.id === entry.groupId)?.name ?? 'privat';
       const ambiguous = data.groups.length > 1 || !entry.groupId;
       return chip(entry.id === list?.id, ambiguous ? `${entry.name} (${owner})` : entry.name,
@@ -92,9 +88,38 @@ export function listView(root, go) {
           : done(data, list.id, bought.length > 0));
 
     root.replaceChildren(...[
-      top, body, bar(bought.length),
+      top, body, bar(bought.length, !!list.groupId, there || !!mine), ...(menuOpen && list.groupId ? shopMenu(list, there, mine) : []),
     ].filter(Boolean));
     body.scrollTop = scroll;
+    watchProgress(body, offen, open.length);
+  }
+
+  /** Sobald die Fortschrittszeile aus dem Bild gerollt ist, zeigt die Titelzeile die Zahl der offenen Artikel. */
+  function watchProgress(body, offen, count) {
+    watcher?.disconnect();
+    watcher = null;
+    const target = body.querySelector('.held');
+    if (!target || showBought || !('IntersectionObserver' in window)) return;
+    offen.textContent = `${count} offen`;
+    watcher = new IntersectionObserver(([entry]) => { offen.hidden = entry.isIntersecting; }, { root: body, threshold: 0 });
+    watcher.observe(target);
+  }
+
+  /** «Ich bin im Laden» und «Ich gehe um …» wohnen in einem kleinen Menü über der schwebenden Leiste. */
+  function shopMenu(list, there, mine) {
+    const close = () => { menuOpen = false; render(); };
+    return [
+      h('button.schleier', { type: 'button', tabIndex: -1, 'aria-label': 'Menü schliessen', onclick: close }),
+      h('div.laden-menu', { role: 'menu' },
+        h('button.menueintrag', {
+          type: 'button', role: 'menuitem',
+          onclick: () => { menuOpen = false; (there ? store.request('DELETE', '/api/shopping') : store.request('PUT', '/api/shopping', { listId: list.id })); render(); },
+        }, there ? 'Ich bin im Laden ✓' : 'Ich bin im Laden'),
+        // Vorher sagen, wann man geht, damit die anderen noch etwas ergänzen können.
+        !there && h('button.menueintrag', {
+          type: 'button', role: 'menuitem', onclick: () => { menuOpen = false; render(); announce(list.id, mine?.at); },
+        }, mine ? `Ich gehe ${L.planned(mine.at)} ✓` : 'Ich gehe um …')),
+    ];
   }
 
   /** Die grosse Karte oben: was noch zu holen ist, dazu ein Ring, der sich mit jedem Artikel im Wägeli füllt. */
@@ -109,7 +134,7 @@ export function listView(root, go) {
 
   function items(sorted) {
     if (store.settings.kacheln !== false) {
-      return h('div.raster.mix', {}, sorted.map((item) => tile({
+      return h(`div.raster.mix${store.settings.kompakt ? '.kompakt' : ''}`, {}, sorted.map((item) => tile({
         name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent,
         missing: !!item.missingAt,
         label: 'Gekauft', onTap: () => {}, onDouble: () => buy(item, true), onLong: () => edit(item),
@@ -168,7 +193,7 @@ export function listView(root, go) {
   }
 
   /** Die Leiste, die über der Liste schwebt: Ansicht, Verlauf und der runde Knopf zum Hinzufügen. */
-  function bar(count) {
+  function bar(count, grouped, active) {
     const segment = (label, on, value) => h(`button.segment${on ? '.an' : ''}`, {
       type: 'button', 'aria-pressed': String(on), onclick: () => { showBought = value; render(); },
     }, label);
@@ -176,6 +201,10 @@ export function listView(root, go) {
       segment('Offen', !showBought, false),
       segment(count > 0 ? `Im Wägeli · ${count}` : 'Im Wägeli', showBought, true),
       h('button.nackt', { type: 'button', onclick: () => go('verlauf'), 'aria-label': 'Verlauf' }, icon('history')),
+      grouped && h(`button.nackt.ladenknopf${active ? '.an' : ''}`, {
+        type: 'button', 'aria-label': 'Laden', 'aria-haspopup': 'menu', 'aria-expanded': String(menuOpen),
+        onclick: () => { menuOpen = !menuOpen; render(); },
+      }, icon('shop')),
       h('button.plusrund', { type: 'button', onclick: () => go('artikel'), 'aria-label': 'Artikel hinzufügen' }, icon('plus', 26)));
   }
 

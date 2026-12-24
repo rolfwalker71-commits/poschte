@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
@@ -50,6 +53,7 @@ fun ItemTile(
     chosen: Boolean = false,
     enabled: Boolean = true,
     large: Boolean = false,
+    compact: Boolean = false,
     clickLabel: String? = null,
     onLong: (() -> Unit)? = null,
     onDouble: (() -> Unit)? = null,
@@ -59,7 +63,7 @@ fun ItemTile(
         modifier,
         color = aisleColor(category),
         contentColor = aisleOn(category),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(if (compact) 18.dp else 24.dp),
         border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         // With onDouble a single tap does nothing (a stray touch while scrolling must not buy the item);
@@ -69,17 +73,30 @@ fun ItemTile(
                 .then(if (onDouble != null) Modifier.semantics { onClick(clickLabel) { onDouble(); true } } else Modifier)
                 .fillMaxWidth(),
         ) {
+            // The cards of the list ("tight") have a fixed height: the picture, then room for exactly the name
+            // and the info lines, which is reserved whether or not they are used, so that all cards stay equally tall.
+            val tight = large && !compact
+            val textRoom = with(LocalDensity.current) { 44.sp.toDp() }
             Column(
-                Modifier.fillMaxWidth().heightIn(min = if (large) 162.dp else 148.dp).padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                Modifier.fillMaxWidth()
+                    .then(if (tight) Modifier else Modifier.heightIn(min = if (compact) 118.dp else 148.dp))
+                    .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (tight) 8.dp else if (compact) 8.dp else 10.dp),
+                verticalArrangement = if (tight) Arrangement.Top else Arrangement.SpaceBetween,
             ) {
-                Box(Modifier.alpha(if (missing) 0.4f else 1f)) { ItemImage(name, catalogKey, if (large) 87.dp else 58.dp) }
-                Column(Modifier.padding(top = 6.dp)) {
+                if (tight) {
+                    // The picture is drawn larger than its slot: cut-free pictures carry a margin of their own.
+                    Box(Modifier.size(80.dp).alpha(if (missing) 0.4f else 1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.requiredSize(90.dp)) { ItemImage(name, catalogKey, 90.dp) }
+                    }
+                } else {
+                    Box(Modifier.alpha(if (missing) 0.4f else 1f)) { ItemImage(name, catalogKey, if (compact) 52.dp else 58.dp) }
+                }
+                Column(Modifier.padding(top = if (tight) 2.dp else 6.dp).then(if (tight) Modifier.height(textRoom) else Modifier)) {
                     // Three lines below the picture at most, so that all cards stay equally tall: a name that
                     // wraps leaves one line for the info, a short one leaves two.
                     var nameLines by remember(name) { mutableIntStateOf(1) }
                     Text(
-                        name, style = tileName, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+                        name, style = tileName, fontWeight = FontWeight.Medium, fontSize = if (compact) 12.sp else 14.sp,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, onTextLayout = { nameLines = it.lineCount },
                     )
                     if (missing) {
@@ -87,7 +104,7 @@ fun ItemTile(
                     }
                     val infoLines = 3 - nameLines - if (missing) 1 else 0
                     if (info.isNotEmpty() && infoLines > 0) {
-                        Text(info, fontSize = 12.sp, lineHeight = 14.sp, color = LocalContentColor.current.copy(alpha = 0.72f), maxLines = infoLines, overflow = TextOverflow.Ellipsis)
+                        Text(info, fontSize = if (compact) 10.sp else 12.sp, lineHeight = if (compact) 12.sp else 14.sp, color = LocalContentColor.current.copy(alpha = 0.72f), maxLines = infoLines, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

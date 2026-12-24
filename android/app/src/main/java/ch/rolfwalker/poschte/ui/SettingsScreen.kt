@@ -53,6 +53,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var vibration by remember { mutableStateOf(prefs.getBoolean("vibration", true)) }
     var tiles by remember { mutableStateOf(prefs.getBoolean("kacheln", true)) }
+    var compact by remember { mutableStateOf(prefs.getBoolean("kompakt", false)) }
     var invite by remember { mutableStateOf<Invite?>(null) }
     var rename by remember { mutableStateOf(false) }
     var pickAvatar by remember { mutableStateOf(false) }
@@ -82,6 +83,12 @@ fun SettingsScreen(onBack: () -> Unit) {
             Toggle("Kacheln statt Einkaufszettel", tiles) {
                 tiles = it
                 prefs.edit().putBoolean("kacheln", it).apply()
+            }
+            if (tiles) {
+                Toggle("Kompakte Ansicht (vier Spalten, kleinere Karten)", compact) {
+                    compact = it
+                    prefs.edit().putBoolean("kompakt", it).apply()
+                }
             }
             Toggle("Vibration beim Abhaken", vibration) {
                 vibration = it

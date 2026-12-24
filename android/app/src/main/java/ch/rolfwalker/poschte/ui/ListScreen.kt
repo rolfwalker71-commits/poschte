@@ -13,6 +13,16 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -132,6 +142,10 @@ fun ListScreen(
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     // Tiles are the normal view; the shopping note is a choice in the settings.
     val tiles = prefs.getBoolean("kacheln", true)
+    val compact = prefs.getBoolean("kompakt", false)
+    val gridState = rememberLazyStaggeredGridState()
+    // True once the progress line has scrolled out of sight: the slim top bar then shows the count instead.
+    val scrolled by remember { derivedStateOf { gridState.firstVisibleItemIndex > 0 } }
     var editing by remember { mutableStateOf<String?>(null) }
     var announcing by remember { mutableStateOf(false) }
     var showBought by remember { mutableStateOf(false) }
@@ -156,56 +170,52 @@ fun ListScreen(
             onSettings = onSettings,
             showGroups = group == null,
             onGroup = onGroup,
-        ) {
-            group?.let {
-                Row(
-                    Modifier.padding(top = 8.dp).fillMaxWidth().horizontalScroll(rememberScrollState()).clickable(onClickLabel = "Gruppen", onClick = onGroup),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) { it.members.forEach { member -> PersonPill(member.name, member.avatar) } }
-            }
-            if (list != null && list.groupId != null) {
-                // Two buttons that never get squeezed: when the screen is narrow the second moves to the next line.
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(top = 8.dp, end = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    // The button for the person standing in the shop right now.
-                    HeaderPill(if (iAmThere) "Ich bin im Laden ✓" else "Ich bin im Laden", iAmThere) {
-                        scope.launch {
-                            if (iAmThere) store.request("DELETE", "/api/shopping")
-                            else store.request("PUT", "/api/shopping") { put("listId", list.id) }
-                        }
-                    }
-                    if (!iAmThere) {
-                        // Says beforehand when one will go, so the others can still add things.
-                        HeaderPill(myPlan?.let { plan -> "Ich gehe ${Format.planned(plan.at)} ✓" } ?: "Ich gehe um …", on = myPlan != null) { announcing = true }
+            openCount = if (scrolled && tiles && !showBought && list != null) data.open(list.id).size else null,
+            members = group?.members.orEmpty().map { it.name to it.avatar },
+        )
+        Box(Modifier.weight(1f).belowHeader()) {
+        Column(Modifier.fillMaxSize()) {
+        // Everything above the items. On the tile view it is the first row of the grid and scrolls away with it,
+        // so that only the slim top bar stays.
+        val chrome: @Composable () -> Unit = {
+            // The list chips only matter when there is more than one list.
+            if (data.lists.size > 1) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    data.lists.forEach { entry ->
+                        val owner = data.groups.firstOrNull { it.id == entry.groupId }?.name ?: "privat"
+                        val ambiguous = data.groups.size > 1 || entry.groupId == null
+                        BrandChip(entry.id == list?.id, if (ambiguous) "${entry.name} ($owner)" else entry.name) { onSelect(entry.id) }
                     }
                 }
             }
-        }
-        Box(Modifier.weight(1f).belowHeader()) {
-        Column(Modifier.fillMaxSize()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            data.lists.forEach { entry ->
-                val owner = data.groups.firstOrNull { it.id == entry.groupId }?.name ?: "privat"
-                val ambiguous = data.groups.size > 1 || entry.groupId == null
-                BrandChip(entry.id == list?.id, if (ambiguous) "${entry.name} ($owner)" else entry.name) { onSelect(entry.id) }
+            if (!online) {
+                val waiting = cache.pending.size
+                Text(
+                    "Keine Verbindung. " + when (waiting) {
+                        0 -> "Du siehst den letzten Stand."
+                        1 -> "1 Änderung wartet."
+                        else -> "$waiting Änderungen warten."
+                    },
+                    Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                )
+            }
+            message?.let {
+                Text(it, Modifier.padding(horizontal = 20.dp).clickable { store.message.value = null }, color = MaterialTheme.colorScheme.error)
             }
         }
-        if (!online) {
-            val waiting = cache.pending.size
-            Text(
-                "Keine Verbindung. " + when (waiting) {
-                    0 -> "Du siehst den letzten Stand."
-                    1 -> "1 Änderung wartet."
-                    else -> "$waiting Änderungen warten."
-                },
-                Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
-            )
+        val banners: @Composable () -> Unit = {
+            others.forEach {
+                val person = data.person(it.userId)
+                Banner(data.name(it.userId), person?.avatar.orEmpty(), "${data.name(it.userId)} ist seit ${Format.moment(it.since)} im Laden")
+            }
+
+            plans.filter { it.userId != me }.forEach {
+                val person = data.person(it.userId)
+                Banner(data.name(it.userId), person?.avatar.orEmpty(), "${data.name(it.userId)} geht ${planWords(it.at)} poschte")
+            }
         }
-        message?.let {
-            Text(it, Modifier.padding(horizontal = 20.dp).clickable { store.message.value = null }, color = MaterialTheme.colorScheme.error)
-        }
+        val gridHeader = list != null && tiles && !showBought && data.open(list.id).isNotEmpty()
+        if (!gridHeader) chrome()
 
         if (list == null) {
             Column(Modifier.weight(1f).fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.Center) {
@@ -213,22 +223,10 @@ fun ListScreen(
                 Button(onClick = onGroup, Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp)) { Text("Gruppen") }
             }
         } else {
-            val banners: @Composable () -> Unit = {
-                others.forEach {
-                    val person = data.person(it.userId)
-                    Banner(data.name(it.userId), person?.avatar.orEmpty(), "${data.name(it.userId)} ist seit ${Format.moment(it.since)} im Laden")
-                }
-
-                plans.filter { it.userId != me }.forEach {
-                    val person = data.person(it.userId)
-                    Banner(data.name(it.userId), person?.avatar.orEmpty(), "${data.name(it.userId)} geht ${planWords(it.at)} poschte")
-                }
-            }
-
             val open = data.open(list.id)
             val justBought = data.bought(list.id).filter { Format.recent(it.boughtAt, 12) }
             // On the note the banners and the progress scroll along; otherwise they stay on top.
-            if (open.isEmpty() || tiles) banners()
+            if (!gridHeader && (open.isEmpty() || tiles)) banners()
             if (showBought) {
                 BoughtList(data, justBought, Modifier.weight(1f)) { buy(it, false) }
             } else if (open.isEmpty()) {
@@ -236,28 +234,41 @@ fun ListScreen(
                     store.add(list.id, entry.name, entry.category, entry.image)
                 }
             } else {
-                if (tiles) {
-                    Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" }, Format.totalText(open))
-                    OfferNotice(open) { editing = it.id }
-                }
                 // Categories give the order of the aisles; urgent items first within them.
                 val sorted = open.sortedWith(
                     compareBy<Item> { Catalog.categories.indexOf(it.category).let { i -> if (i < 0) 99 else i } }
                         .thenByDescending { it.urgent }.thenBy { it.addedAt },
                 )
                 if (tiles) {
-                    // Three columns; every fifth tile is a tall one, the grid fills the gaps beside it.
+                    // Three columns (four when compact); the grid fills the gaps.
                     LazyVerticalStaggeredGrid(
-                        StaggeredGridCells.Fixed(3),
+                        StaggeredGridCells.Fixed(if (compact) 4 else 3),
                         Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 104.dp),
-                        horizontalArrangement = Arrangement.spacedBy(tileGap + 2.dp),
-                        verticalItemSpacing = tileGap + 2.dp,
+                        state = gridState,
+                        contentPadding = PaddingValues(start = if (compact) 10.dp else 14.dp, end = if (compact) 10.dp else 14.dp, top = 6.dp, bottom = 104.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else tileGap + 2.dp),
+                        verticalItemSpacing = if (compact) 8.dp else tileGap + 2.dp,
                     ) {
+                        item(key = "header", span = StaggeredGridItemSpan.FullLine) {
+                            // The grid pads its content; this row spans the full width again so the cards line up with the tiles.
+                            val pad = if (compact) 10.dp else 14.dp
+                            Column(
+                                Modifier.layout { measurable, constraints ->
+                                    val extra = pad.roundToPx() * 2
+                                    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra, maxWidth = constraints.maxWidth + extra))
+                                    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+                                },
+                            ) {
+                                chrome()
+                                banners()
+                                Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" }, Format.totalText(open))
+                                OfferNotice(open) { editing = it.id }
+                            }
+                        }
                         itemsIndexed(sorted, key = { _, item -> item.id }) { _, item ->
                             ItemTile(
                                 item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent,
-                                missing = item.missingAt != null, large = true,
+                                missing = item.missingAt != null, large = true, compact = compact,
                                 clickLabel = "Gekauft", onLong = { editing = item.id }, onDouble = { buy(item, true) }, onClick = {},
                             )
                         }
@@ -287,6 +298,16 @@ fun ListScreen(
             FloatingBar(
                 showBought, bought, { showBought = it }, onHistory,
                 { onSelect(list.id); onAdd() }, Modifier.align(Alignment.BottomCenter),
+                shop = if (list.groupId != null) ShopState(
+                    iAmThere = iAmThere, planned = myPlan?.let { Format.planned(it.at) },
+                    onThere = {
+                        scope.launch {
+                            if (iAmThere) store.request("DELETE", "/api/shopping")
+                            else store.request("PUT", "/api/shopping") { put("listId", list.id) }
+                        }
+                    },
+                    onPlan = { announcing = true },
+                ) else null,
             )
         }
         }
@@ -375,7 +396,7 @@ private fun PlanDialog(planned: String?, onDismiss: () -> Unit, onCancelPlan: ()
     )
 }
 
-/** The big card on top: what is left to fetch, and a ring that fills as things land in the trolley. */
+/** The flat line under the title: what is left to fetch, and a small ring that fills as things land in the trolley. */
 @Composable
 private fun Progress(open: Int, bought: Int, subtitle: String?, total: String? = null) {
     val share = bought.toFloat() / (open + bought)
@@ -384,26 +405,26 @@ private fun Progress(open: Int, bought: Int, subtitle: String?, total: String? =
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
         // One corner stays tight: the shape is expressive, not a plain rounded rectangle.
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomEnd = 32.dp, bottomStart = 10.dp),
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 28.dp, bottomStart = 10.dp),
     ) {
-        Row(Modifier.padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("$open noch zu holen", style = MaterialTheme.typography.titleLarge, fontSize = 22.sp)
-                Text(subtitle ?: if (bought > 0) "$bought im Wägeli" else "Noch nichts im Wägeli", fontSize = 13.sp, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // Estimated total of the open items on its own line, so the card never overflows.
-                total?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text("$open noch zu holen", style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // What is in the trolley and the estimated total share one line.
+                val line = listOfNotNull(subtitle ?: if (bought > 0) "$bought im Wägeli" else "Noch nichts im Wägeli", total).joinToString(" · ")
+                Text(line, fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val track = colors.onPrimaryContainer.copy(alpha = 0.16f)
             val fill = colors.primary
-            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(64.dp)) {
-                    val stroke = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
-                    val inset = 3.dp.toPx()
+            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(42.dp)) {
+                    val stroke = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+                    val inset = 2.dp.toPx()
                     val arc = Size(size.width - 2 * inset, size.height - 2 * inset)
                     drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = stroke)
                     if (share > 0f) drawArc(fill, -90f, 360f * share, false, Offset(inset, inset), arc, style = stroke)
                 }
-                Text("$bought/${open + bought}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("$bought/${open + bought}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -499,10 +520,14 @@ private fun BoughtList(data: Snapshot, bought: List<Item>, modifier: Modifier, o
     }
 }
 
-/** The bar that floats above the list: what to look at, the history, and the round button to add things. */
+/** What the shop button in the bar needs: whether I am in the shop, my announcement, and the two actions. */
+private class ShopState(val iAmThere: Boolean, val planned: String?, val onThere: () -> Unit, val onPlan: () -> Unit)
+
+/** The bar that floats above the list: what to look at, the history, the shop menu, and the round button to add things. */
 @Composable
 private fun FloatingBar(
     showBought: Boolean, bought: Int, onShowBought: (Boolean) -> Unit, onHistory: () -> Unit, onAdd: () -> Unit, modifier: Modifier,
+    shop: ShopState? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     @Composable
@@ -519,6 +544,30 @@ private fun FloatingBar(
             Segment("Offen", !showBought) { onShowBought(false) }
             Segment(if (bought > 0) "Im Wägeli · $bought" else "Im Wägeli", showBought) { onShowBought(true) }
             IconButton(onClick = onHistory) { Icon(Icons.Filled.History, "Verlauf") }
+            if (shop != null) {
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    val active = shop.iAmThere || shop.planned != null
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Filled.Storefront, "Laden", tint = if (active) colors.primary else LocalContentColor.current)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Ich bin im Laden") },
+                            trailingIcon = { if (shop.iAmThere) Icon(Icons.Filled.Check, null) },
+                            onClick = { menu = false; shop.onThere() },
+                        )
+                        if (!shop.iAmThere) {
+                            // Says beforehand when one will go, so the others can still add things.
+                            DropdownMenuItem(
+                                text = { Text(shop.planned?.let { "Ich gehe $it" } ?: "Ich gehe um …") },
+                                trailingIcon = { if (shop.planned != null) Icon(Icons.Filled.Check, null) },
+                                onClick = { menu = false; shop.onPlan() },
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.weight(1f))
             Surface(onClick = onAdd, shape = CircleShape, color = colors.primary, contentColor = colors.onPrimary, modifier = Modifier.size(48.dp)) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Add, "Artikel hinzufügen") }
@@ -527,39 +576,41 @@ private fun FloatingBar(
     }
 }
 
-/** Small name, the large title, then what belongs under it. */
-@OptIn(ExperimentalLayoutApi::class)
+/** The slim bar that stays on top: the title, the faces of the group, the count once the progress line is gone, the settings. */
 @Composable
 private fun ListTop(
     title: String, onTitle: () -> Unit, onSettings: () -> Unit, showGroups: Boolean, onGroup: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
+    openCount: Int?, members: List<Pair<String, String>>,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.background, contentColor = colors.onBackground) {
-        Column(
+        Row(
             Modifier.fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        buildAnnotatedString {
-                            append("Poschte")
-                            withStyle(SpanStyle(color = colors.primary)) { append("!") }
-                        },
-                        fontFamily = rounded, fontSize = 15.sp, color = colors.onSurfaceVariant,
-                    )
-                    Text(
-                        title, Modifier.clickable(onClick = onTitle),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 38.sp, lineHeight = 44.sp),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+            Text(
+                title, Modifier.weight(1f, fill = false).clickable(onClick = onTitle),
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            openCount?.let { Text("$it offen", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant, maxLines = 1) }
+            Spacer(Modifier.weight(1f))
+            if (members.isNotEmpty()) {
+                // Overlapping faces; the names are read out for screen readers, a tap opens the group.
+                Row(
+                    Modifier.clickable(onClickLabel = "Gruppen", onClick = onGroup)
+                        .semantics { contentDescription = members.joinToString(", ") { it.first } },
+                    horizontalArrangement = Arrangement.spacedBy((-8).dp),
+                ) {
+                    members.forEach { (name, avatar) ->
+                        Box(Modifier.background(colors.background, CircleShape).padding(2.dp)) { Avatar(name, avatar, 28.dp) }
+                    }
                 }
-                if (showGroups) TextButton(onClick = onGroup) { Text("Gruppen") }
-                IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
             }
-            content()
+            if (showGroups) TextButton(onClick = onGroup) { Text("Gruppen") }
+            IconButton(onClick = onSettings) { Icon(Icons.Filled.Settings, "Einstellungen") }
         }
     }
 }

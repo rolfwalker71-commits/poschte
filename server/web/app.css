@@ -215,12 +215,17 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
 
 /* Material You (Variante A): Tonfarben je Gang, grosse Karte mit Ring, schwebende Leiste */
 .rollt.mitleiste { padding-bottom: calc(env(safe-area-inset-bottom) + 108px); }
-.kopf.liste .logo { display: none; }
-.kopf.liste .wort { font-size: 15px; color: var(--leise); }
-.kopf.liste .titelzeile h1 { font-size: 38px; line-height: 1.15; }
-.kopf.liste .leiste { display: block; }
-.kopf.liste .pillen { padding-bottom: 2px; }
-.kopf.liste .aktionen { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
+.kopf.liste { padding-top: calc(env(safe-area-inset-top) + 6px); padding-bottom: 4px; }
+.kopf.liste .titelzeile { margin-top: 0; min-height: 44px; gap: 10px; }
+.kopf.liste .titelzeile h1 { flex: 0 1 auto; min-width: 0; font-size: 28px; line-height: 1.2; }
+.stapel { display: flex; align-items: center; flex: none; padding: 4px 0; }
+.stapel > * + * { margin-left: -8px; }
+.stapel .avatar, .stapel .mehr { box-shadow: 0 0 0 2px var(--grund); }
+.stapel .mehr { width: 28px; height: 28px; border-radius: 50%; background: var(--hoch); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.offen { flex: none; font-size: 13px; font-weight: 600; color: var(--petrol); }
+.kopf.liste .zahnrad, .kopf.liste .gruppenknopf { margin-left: auto; }
+.kopf.liste .gruppenknopf { font-size: 14px; }
+.kopf.liste .gruppenknopf + .zahnrad { margin-left: 0; }
 .imladen { border: 0 !important; background: var(--sc) !important; color: var(--osc); font-weight: 500; padding: 9px 14px; }
 .imladen.an { background: var(--petrol) !important; color: var(--auf-petrol); }
 
@@ -242,19 +247,21 @@ video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; ba
 .kachel .dringend { top: 8px; right: 8px; background: var(--rot); color: var(--grund); }
 .raster.mix { grid-template-columns: repeat(3, 1fr); grid-auto-flow: dense; }
 /* Auf der Liste sind die Bilder gross; die Auswahl zum Hinzufügen bleibt kompakt. */
-.raster.mix .kachel { min-height: 168px; }
-.raster.mix .kachel .bild { width: 87px !important; height: 87px !important; max-width: 100%; }
+.raster.mix .kachel { min-height: 146px; justify-content: flex-start; padding: 8px 12px; }
+/* Picture, then room reserved for the name and two info lines, used or not: all cards stay equally tall. */
+.raster.mix .kachel .bild { width: 90px !important; height: 90px !important; max-width: none; margin: -5px -5px -5px -7px; }
+.raster.mix .kachel .kacheltext { height: 48px; margin-top: 2px; }
 
-.held { display: flex; align-items: center; gap: 12px; background: var(--pc); color: var(--opc); border-radius: 32px 32px 32px 10px; padding: 16px 22px; }
+.held { display: flex; align-items: center; gap: 12px; background: var(--pc); color: var(--opc); border-radius: 28px 28px 28px 10px; padding: 0 16px 0 18px; height: 56px; }
 .held .was { flex: 1; min-width: 0; }
-.held b { display: block; font-family: Varela, system-ui, sans-serif; font-weight: 400; font-size: 22px; line-height: 1.2; }
-.held span { font-size: 13px; opacity: .8; }
-.ringbox { position: relative; flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.held b { display: block; font-family: Varela, system-ui, sans-serif; font-weight: 400; font-size: 17px; line-height: 20px; }
+.held span { display: block; font-size: 12px; line-height: 15px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ringbox { position: relative; flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
 .ring {
   position: absolute; inset: 0; border-radius: 50%;
   background: conic-gradient(var(--petrol) calc(var(--anteil) * 1%), color-mix(in srgb, var(--opc) 16%, transparent) 0);
-  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 6px), #000 calc(100% - 5.5px));
-  mask: radial-gradient(farthest-side, #0000 calc(100% - 6px), #000 calc(100% - 5.5px));
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 calc(100% - 3.5px));
 }
 
 .gekauftliste { display: flex; flex-direction: column; gap: 2px; margin: 0 !important; }
@@ -291,3 +298,22 @@ button.banner { width: 100%; text-align: left; font-size: 14px; }
 button.banner.aktion { background: var(--ton) !important; color: var(--aufton); }
 .kachel small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
 .chips.umbruch { flex-wrap: wrap; overflow: visible; }
+
+/* Laden-Menü über der schwebenden Leiste */
+.ladenknopf.an { color: var(--petrol) !important; background: var(--hell-petrol); }
+.schleier { position: absolute; inset: 0; z-index: 3; background: transparent; cursor: default; }
+.laden-menu {
+  position: absolute; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 84px); z-index: 4; min-width: 200px;
+  display: flex; flex-direction: column; padding: 6px; border-radius: 20px; background: var(--hoch); box-shadow: 0 4px 18px rgba(0,0,0,.28);
+}
+.menueintrag { text-align: left; padding: 12px 14px; min-height: 44px; border-radius: 14px; font-size: 15px; white-space: nowrap; }
+.menueintrag:active { background: var(--sc); }
+
+/* Kompakte Ansicht: vier Spalten, kleinere Karten */
+.raster.mix.kompakt { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.raster.mix.kompakt .kachel { min-height: 128px; padding: 8px 8px; border-radius: 20px; }
+.raster.mix.kompakt .kachel .bild { width: 52px !important; height: 52px !important; max-width: 100%; margin: 0; }
+.raster.mix.kompakt .kachel .name { font-size: 12px; line-height: 15px; }
+.raster.mix.kompakt .kachel .kacheltext { height: auto; max-height: 46px; margin-top: 4px; }
+.raster.mix.kompakt .kachel small { font-size: 10px; line-height: 12px; -webkit-line-clamp: 1; }
+.raster.mix.kompakt .kachel .dringend { top: 5px; right: 5px; width: 16px; height: 16px; font-size: 10px; line-height: 16px; }

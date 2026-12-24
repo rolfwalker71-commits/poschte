@@ -139,3 +139,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Neue Einstellung «Kompakte Ansicht» (vier Spalten, `kompakt`, Standard aus).
 - Listenkarten 142 dp (Web 146 px) mit fest reserviertem Platz für Name und Infozeilen.
 - Geprüft: Tests, Emulator (Kopf, Scrollen, Menü, Einstellung, kompakt, Kartenhöhe mit einem Namen); Web im Desktop-Browser bei 390 px (durch Hilfs-Agent). Nicht geprüft: Karten mit Infozeilen/zwei Namenszeilen/«nicht gefunden» nach der Höhenänderung, Zettel-Ansicht, Dunkelmodus, iPhone, zweite Person im Laden.
+
+## 24.12.2026: 0.8.1 (2026122404)
+- Android: Der Listenname in der Titelleiste wurde abgeschnitten («Zuhau…»), obwohl rechts Platz war (Titel und Leerraum teilten sich den Platz je zur Hälfte). Der Titel nimmt jetzt den ganzen freien Platz. Web unverändert (dort war es nie betroffen).
+- Nicht im Emulator angeschaut, nur gebaut und getestet.

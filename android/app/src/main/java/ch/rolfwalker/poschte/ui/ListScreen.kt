@@ -591,12 +591,11 @@ private fun ListTop(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                title, Modifier.weight(1f, fill = false).clickable(onClick = onTitle),
+                title, Modifier.weight(1f).clickable(onClick = onTitle),
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             openCount?.let { Text("$it offen", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = colors.onSurfaceVariant, maxLines = 1) }
-            Spacer(Modifier.weight(1f))
             if (members.isNotEmpty()) {
                 // Overlapping faces; the names are read out for screen readers, a tap opens the group.
                 Row(

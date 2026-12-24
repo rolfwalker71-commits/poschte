@@ -144,8 +144,13 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - Android: Der Listenname in der Titelleiste wurde abgeschnitten («Zuhau…»), obwohl rechts Platz war (Titel und Leerraum teilten sich den Platz je zur Hälfte). Der Titel nimmt jetzt den ganzen freien Platz. Web unverändert (dort war es nie betroffen).
 - Nicht im Emulator angeschaut, nur gebaut und getestet.
 
-## 24.12.2026: 0.9.0 (2026122405), noch nicht veröffentlicht
+## 24.12.2026: 0.9.0 (2026122405)
 - Neues Feld `shop` am Artikel (Migration, API.md): wo der Artikel gekauft werden soll, leer = egal. Getrennt von `offerShop` (Laden einer Aktion).
 - Karte: Ladenzeichen oben rechts (eigene Zeichen in Markenfarbe, keine Originallogos: `ui/Shops.kt`, Web `SHOPS`/`shopMark` in `js/ui.js`), «!» für dringend wandert nach oben links. Alles liegt frei über der Karte, Höhe und Raster bleiben.
 - Bearbeiten-Fenster: Zeile «Kaufen bei» (Egal, Migros, Coop, Aldi, Lidl, Denner, Volg, Landi). Liste: Filter-Chips «Alle · Laden …» nur wenn Artikel mit Laden offen sind; Artikel ohne Laden bleiben immer sichtbar.
 - Geprüft: Server-Tests 50/50, Android im Emulator (Zuweisen, Zeichen, Filter). Web nur gebaut/getestet, nicht im Browser angeschaut.
+
+## 24.12.2026: 0.9.1 (2026122406)
+- 384 neue Katalogartikel (Katalog jetzt 985) nach dem Schweizer Migros/Coop-Sortiment, alle mit Bild: Gemüse und Früchte, Brot, Milch und Käse, Fleisch und Fisch, TK, Vorrat, Gewürze, Getränke, Süsses, Haushalt, Hygiene, Baby und Tier, Küche, Technik, Werkzeug, Büro. Sortiment aus eigenem Wissen zusammengestellt, nicht gegen Ladenlisten geprüft. Bilder per `scripts/artikel-bilder.py` (Runde `SIXTH`, Bögen 41–64) und `artikel-freistellen.py`; Web-Katalog neu erzeugt.
+- Platzhalter für Artikel ohne Bild: Einkaufskorb mit Fragezeichen (`assets/artikel/unbekannt.webp`, kein Katalogartikel) statt Material-Icon; Android, Widget und Web.
+- Geprüft: Server-Tests 50/50, Android-Unit-Tests und Debug-Build, Prüfblätter der Bilder. Nicht im Emulator/Browser angeschaut.

@@ -59,10 +59,10 @@ export function aisleStyle(element, category) {
 export function itemImage(name, catalogKey, size) {
   const key = catalogKey || exact(name)?.image;
   const box = h('span.bild', { style: { width: `${size}px`, height: `${size}px` } });
-  // Eigene Artikel und unbekannte Bilder zeigen denselben neutralen Korb.
-  const basket = () => box.replaceChildren(icon('basket', Math.round(size * 0.6)));
-  if (key) box.append(h('img', { src: `/bilder/artikel/${key}.webp`, alt: '', draggable: false, onerror: basket }));
-  else basket();
+  // Eigene Artikel und unbekannte Bilder: Korb mit Fragezeichen.
+  const unknown = () => { if (!box.querySelector('img[data-u]')) box.replaceChildren(h('img', { src: '/bilder/artikel/unbekannt.webp', alt: '', draggable: false, 'data-u': '1' })); };
+  if (key) box.append(h('img', { src: `/bilder/artikel/${key}.webp`, alt: '', draggable: false, onerror: unknown }));
+  else unknown();
   return box;
 }
 

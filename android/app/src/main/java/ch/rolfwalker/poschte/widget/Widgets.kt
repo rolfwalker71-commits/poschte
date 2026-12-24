@@ -213,22 +213,12 @@ private fun picture(context: Context, key: String): Bitmap? = pictures[key]
         ?.let { Bitmap.createScaledBitmap(it, 96, 96, true) }
         ?.also { pictures.put(key, it) }
 
-/** The picture of an item, cut free so that it sits on the tone behind it, or the neutral basket. */
+/** The picture of an item, cut free so that it sits on the tone behind it, or a disc with the first letter. */
 @Composable
 fun WidgetPicture(context: Context, name: String, catalogKey: String, size: Dp) {
     val key = catalogKey.ifEmpty { Catalog.exact(name)?.image.orEmpty() }
-    val image = if (key.isEmpty()) null else picture(context, key)
-    Box(
-        GlanceModifier.size(size),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (image != null) {
-            Image(ImageProvider(image), null, GlanceModifier.size(size))
-        } else {
-            Image(
-                ImageProvider(R.drawable.ic_basket), null, GlanceModifier.size(size * 0.68f),
-                colorFilter = ColorFilter.tint(GlanceTheme.colors.tertiary),
-            )
-        }
+    val image = (if (key.isEmpty()) null else picture(context, key)) ?: picture(context, "unbekannt")
+    Box(GlanceModifier.size(size), contentAlignment = Alignment.Center) {
+        if (image != null) Image(ImageProvider(image), null, GlanceModifier.size(size))
     }
 }

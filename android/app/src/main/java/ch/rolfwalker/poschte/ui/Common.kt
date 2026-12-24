@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -78,16 +77,10 @@ fun ItemImage(name: String, catalogKey: String, size: Dp) {
     val context = LocalContext.current
     val image = remember(catalogKey, name) {
         val key = catalogKey.ifEmpty { Catalog.exact(name)?.image.orEmpty() }
-        if (key.isEmpty()) null else picture(context, "artikel/$key")?.asImageBitmap()
-    }
-    if (image != null) {
-        Image(image, null, Modifier.size(size), contentScale = ContentScale.Fit)
-    } else {
-        // Own items have no picture yet: the same neutral basket for all of them.
-        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.ShoppingBasket, null, Modifier.size(size * 0.8f), tint = LocalContentColor.current)
-        }
-    }
+        // Own items have no picture: the same question-mark basket for all of them.
+        (if (key.isEmpty()) null else picture(context, "artikel/$key")) ?: picture(context, "artikel/unbekannt")
+    }?.asImageBitmap()
+    if (image != null) Image(image, null, Modifier.size(size), contentScale = ContentScale.Fit)
 }
 
 /** The chosen avatar of a person, otherwise their initial. */

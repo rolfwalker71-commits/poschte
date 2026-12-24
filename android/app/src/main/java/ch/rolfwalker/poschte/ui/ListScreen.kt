@@ -258,7 +258,7 @@ fun ListScreen(
                             ItemTile(
                                 item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent,
                                 missing = item.missingAt != null, large = true,
-                                clickLabel = "Gekauft", onLong = { editing = item.id }, onClick = { buy(item, true) },
+                                clickLabel = "Gekauft", onLong = { editing = item.id }, onDouble = { buy(item, true) }, onClick = {},
                             )
                         }
                     }

@@ -129,3 +129,7 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 - 28 neue Artikel mit Bild: Teigwaren (Nudeln, Fusilli, Farfalle, Rigatoni, Makkaroni, Tortellini, Cannelloni), Brot (Dinkel-, Roggen-, Körnerbrot, Ciabatta, Focaccia), Fleisch (Kotelett, Schnitzel, Entrecôte, Rindsfilet, Schweinsfilet, Siedfleisch, Ragout, Rippli), Cornflakes-Sorten, Pomelo, Raffaello, Kondensmilch, Hafermilch.
 - Bilder per `scripts/artikel-bilder.py` (Bögen 39 und 40, Higgsfield) und `scripts/artikel-freistellen.py`; Web-Katalog neu erzeugt.
 - Geprüft: Server- und Android-Unit-Tests, Prüfblatt der Bilder; nicht auf einem Gerät angesehen.
+
+## 24.12.2026: 0.7.4 (2026122402)
+- Karten der Einkaufsliste (Android und Web, auch Zettel-Ansicht): «Gekauft» jetzt per Doppeltippen statt Einfachtippen, damit ein versehentlicher Druck beim Wischen nichts ins Wägeli legt. Langer Druck öffnet weiter die Bearbeitung. TalkBack/Enter lösen direkt aus (`Tiles.kt` `onDouble`, Web `press(..., onDouble)`).
+- Geprüft: Server- und Android-Unit-Tests, Debug-Build; Doppeltippen selbst nicht auf Gerät/Browser ausprobiert. Kein Hinweis in der App für das neue Verhalten.

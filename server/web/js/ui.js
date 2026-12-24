@@ -76,8 +76,9 @@ export function avatar(name, key, size = 36) {
   }, name.slice(0, 1).toUpperCase());
 }
 
-/** Kurzer Druck wählt, langer Druck bearbeitet. */
-export function press(element, onTap, onLong) {
+/** Kurzer Druck wählt, langer Druck bearbeitet; mit onDouble zählt erst das Doppeltippen (ein einzelnes Tippen tut nichts). */
+export function press(element, onTap, onLong, onDouble) {
+  let last = 0;
   let timer = null;
   let long = false;
   let from = null;
@@ -96,18 +97,24 @@ export function press(element, onTap, onLong) {
     cancel();
     if (onLong && !long) { long = true; onLong(); }
   });
-  element.addEventListener('click', () => { if (!long) onTap(); long = false; });
+  element.addEventListener('click', (e) => {
+    if (!long) {
+      if (!onDouble) onTap();
+      else if (e.detail === 0 || Date.now() - last < 400) { last = 0; onDouble(); } else last = Date.now();
+    }
+    long = false;
+  });
   return element;
 }
 
-export function tile({ name, category, image, info = '', urgent = false, missing = false, chosen = false, disabled = false, label, onTap, onLong }) {
+export function tile({ name, category, image, info = '', urgent = false, missing = false, chosen = false, disabled = false, label, onTap, onLong, onDouble }) {
   const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}${missing ? '.fehlt' : ''}`, {
     type: 'button', disabled, 'aria-label': [label, name, missing ? 'nicht gefunden' : '', info, urgent ? 'dringend' : ''].filter(Boolean).join(', '),
     'aria-pressed': chosen ? 'true' : undefined,
   }, itemImage(name, image, 58),
   h('span.kacheltext', {}, h('span.name', {}, name), missing && h('small.weg', {}, 'nicht gefunden'), info && h('small', {}, info)),
   urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'));
-  if (onTap) press(element, onTap, onLong);
+  if (onTap) press(element, onTap, onLong, onDouble);
   return aisleStyle(element, category);
 }
 

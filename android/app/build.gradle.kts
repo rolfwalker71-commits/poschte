@@ -21,8 +21,8 @@ android {
         applicationId = "ch.rolfwalker.poschte"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2026122401
-        versionName = "0.7.3"
+        versionCode = 2026122402
+        versionName = "0.7.4"
     }
 
     signingConfigs {

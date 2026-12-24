@@ -112,7 +112,7 @@ export function listView(root, go) {
       return h('div.raster.mix', {}, sorted.map((item) => tile({
         name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent,
         missing: !!item.missingAt,
-        label: 'Gekauft', onTap: () => buy(item, true), onLong: () => edit(item),
+        label: 'Gekauft', onTap: () => {}, onDouble: () => buy(item, true), onLong: () => edit(item),
       })));
     }
     return note(sorted);
@@ -137,7 +137,7 @@ export function listView(root, go) {
           item.urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'),
           item.quantity && h('em', {}, item.quantity),
           itemImage(item.name, item.catalogKey, 34)),
-          () => buy(item, true), () => edit(item));
+          () => {}, () => edit(item), () => buy(item, true));
         }),
       ]),
       h('button.posten.neu', { type: 'button', onclick: () => go('schreiben') },

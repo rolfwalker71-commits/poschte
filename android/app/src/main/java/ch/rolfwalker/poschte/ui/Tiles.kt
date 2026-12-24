@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +52,7 @@ fun ItemTile(
     large: Boolean = false,
     clickLabel: String? = null,
     onLong: (() -> Unit)? = null,
+    onDouble: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -60,7 +62,13 @@ fun ItemTile(
         shape = RoundedCornerShape(24.dp),
         border = if (chosen) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
-        Box(Modifier.combinedClickable(enabled = enabled, onClickLabel = clickLabel, onLongClick = onLong, onClick = onClick).fillMaxWidth()) {
+        // With onDouble a single tap does nothing (a stray touch while scrolling must not buy the item);
+        // screen readers still activate it with their own double tap through the custom click action.
+        Box(
+            Modifier.combinedClickable(enabled = enabled, onClickLabel = clickLabel, onLongClick = onLong, onDoubleClick = onDouble, onClick = onClick)
+                .then(if (onDouble != null) Modifier.semantics { onClick(clickLabel) { onDouble(); true } } else Modifier)
+                .fillMaxWidth(),
+        ) {
             Column(
                 Modifier.fillMaxWidth().heightIn(min = if (large) 162.dp else 148.dp).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.SpaceBetween,

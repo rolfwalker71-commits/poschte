@@ -124,3 +124,8 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 ## 13.12.2026: 0.7.2 (2026121302)
 - Listenkarten 162 hoch (Web 168). Unter dem Bild höchstens drei Zeilen: einzeiliger Name mit zwei Infozeilen, zweizeiliger Name mit einer.
 - Geprüft: Emulator (Android) und Browser (Web); nicht auf echten Geräten.
+
+## 24.12.2026: 0.7.3 (2026122401)
+- 28 neue Artikel mit Bild: Teigwaren (Nudeln, Fusilli, Farfalle, Rigatoni, Makkaroni, Tortellini, Cannelloni), Brot (Dinkel-, Roggen-, Körnerbrot, Ciabatta, Focaccia), Fleisch (Kotelett, Schnitzel, Entrecôte, Rindsfilet, Schweinsfilet, Siedfleisch, Ragout, Rippli), Cornflakes-Sorten, Pomelo, Raffaello, Kondensmilch, Hafermilch.
+- Bilder per `scripts/artikel-bilder.py` (Bögen 39 und 40, Higgsfield) und `scripts/artikel-freistellen.py`; Web-Katalog neu erzeugt.
+- Geprüft: Server- und Android-Unit-Tests, Prüfblatt der Bilder; nicht auf einem Gerät angesehen.

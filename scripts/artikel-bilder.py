@@ -591,6 +591,39 @@ Tonic=a small clear bottle of sparkling tonic water with a glass, bubbles and a 
 Panaché=a tall glass of pale cloudy shandy beer with foam and a lemon slice
 """.strip().splitlines())
 
+
+# Fünfte Runde (23.12.2026): Teigwaren, Brotsorten und einzelne Artikel.
+FIFTH = dict(line.split("=", 1) for line in """
+Nudeln=a loose nest of dry egg noodles
+Fusilli=a pile of dry spiral fusilli pasta
+Farfalle=a pile of dry bow tie farfalle pasta
+Rigatoni=a pile of dry large ridged rigatoni tubes
+Makkaroni=a pile of dry short macaroni tubes
+Tortellini=a pile of filled ring shaped tortellini
+Cannelloni=a few large dry cannelloni tubes
+Pomelo=a large pale green pomelo with a thick peel, one cut open showing pale yellow segments
+Raffaello=three round white coconut confections with an almond, one in a gold wrapper, no writing
+Kondensmilch=a small open tin of condensed milk with a spoon dripping creamy milk, blank label
+Hafermilch=a drink carton with an oat ear pictogram and a glass of oat milk, blank label
+Dinkelbrot=a rustic spelt bread loaf with a cut slice and a spelt ear
+Roggenbrot=a dark rye bread loaf with a cut slice showing dense crumb
+Körnerbrot=a seeded bread loaf with sunflower and sesame seeds on the crust, one slice cut
+Ciabatta=a flat floury Italian ciabatta loaf
+Focaccia=a rectangular focaccia with olive oil, rosemary and cherry tomatoes
+Kotelett=two raw pork chops on the bone
+Schnitzel=a golden breaded schnitzel with a lemon wedge
+Entrecôte=a raw marbled beef entrecote steak
+Rindsfilet=a thick raw beef tenderloin medallion
+Schweinsfilet=a raw pork tenderloin
+Siedfleisch=a piece of boiled beef with carrot and leek
+Ragout=a bowl of raw diced stewing meat cubes
+Rippli=a rack of glazed pork spare ribs
+Schoggi-Cornflakes=a bowl of chocolate coated brown cornflakes with a spoon
+Honig-Cornflakes=a bowl of golden honey glazed cornflakes with a honey dipper
+Zimtflocken=a bowl of cinnamon dusted square cereal flakes with a cinnamon stick
+Weizenkissen=a bowl of filled pillow shaped breakfast cereal with a chocolate cream filling peeking out
+""".strip().splitlines())
+
 # Wo der Bilddienst die Reihenfolge nicht eingehalten hat: so liegt es wirklich auf dem Bogen.
 ACTUAL = {26: {3: "Reiswaffeln", 4: "Pralinen", 5: "Schoggiriegel", 6: "Lutscher", 7: "Lakritze", 8: "Marshmallows"}}
 # Bögen mit weniger als vier Reihen, obwohl vier verlangt waren.
@@ -642,7 +675,7 @@ def sheets():
     """Feste Aufteilung: alle beschriebenen Artikel in Katalogreihenfolge, je 16, dann die Nachbesserungen."""
     names = [n for n in catalog_names() if n in DESCRIPTIONS]
     more, third = list(MORE), list(THIRD)
-    return [names[i:i + 16] for i in range(0, len(names), 16)] + REDONE + [part[i:i + 16] for part in (more, third) for i in range(0, len(part), 16)] + REDONE_LATE + [list(FOURTH)]
+    return [names[i:i + 16] for i in range(0, len(names), 16)] + REDONE + [part[i:i + 16] for part in (more, third) for i in range(0, len(part), 16)] + REDONE_LATE + [list(FOURTH)] + [list(FIFTH)[i:i + 16] for i in range(0, len(FIFTH), 16)]
 
 
 def generate(folder, number):
@@ -650,7 +683,7 @@ def generate(folder, number):
     if target.exists():
         return f"{number:02} vorhanden"
     names = sheets()[number]
-    listing = " ".join(f"{i + 1}) {(DESCRIPTIONS | MORE | THIRD | FOURTH)[n]};" for i, n in enumerate(names))
+    listing = " ".join(f"{i + 1}) {(DESCRIPTIONS | MORE | THIRD | FOURTH | FIFTH)[n]};" for i, n in enumerate(names))
     spare = 16 - len(names)
     prompt = (
         "The reference image shows only the drawing style, do not include the cheese. Draw an icon sheet in exactly "
@@ -768,8 +801,8 @@ if __name__ == "__main__":
         have = {OLD.get(n, slug(n)) for n in catalog_names()} & {p.stem for p in ASSETS.glob("*")}
         open_names = [n for n in catalog_names() if OLD.get(n, slug(n)) not in have]
         print(len(catalog_names()), "Artikel,", len(open_names), "ohne Bild,", len(sheets()), "Bögen")
-        print("ohne Beschreibung:", [n for n in open_names if n not in DESCRIPTIONS | MORE | THIRD | FOURTH])
-        print("beschrieben, nicht im Katalog:", [n for n in DESCRIPTIONS | MORE | THIRD | FOURTH if n not in catalog_names()])
+        print("ohne Beschreibung:", [n for n in open_names if n not in DESCRIPTIONS | MORE | THIRD | FOURTH | FIFTH])
+        print("beschrieben, nicht im Katalog:", [n for n in DESCRIPTIONS | MORE | THIRD | FOURTH | FIFTH if n not in catalog_names()])
     elif command == "erzeugen":
         folder = Path(sys.argv[2])
         folder.mkdir(parents=True, exist_ok=True)

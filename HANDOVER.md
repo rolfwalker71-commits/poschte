@@ -143,3 +143,9 @@ Repo https://github.com/rolfwalker71-commits/poschte (öffentlich). Entscheide: 
 ## 24.12.2026: 0.8.1 (2026122404)
 - Android: Der Listenname in der Titelleiste wurde abgeschnitten («Zuhau…»), obwohl rechts Platz war (Titel und Leerraum teilten sich den Platz je zur Hälfte). Der Titel nimmt jetzt den ganzen freien Platz. Web unverändert (dort war es nie betroffen).
 - Nicht im Emulator angeschaut, nur gebaut und getestet.
+
+## 24.12.2026: 0.9.0 (2026122405), noch nicht veröffentlicht
+- Neues Feld `shop` am Artikel (Migration, API.md): wo der Artikel gekauft werden soll, leer = egal. Getrennt von `offerShop` (Laden einer Aktion).
+- Karte: Ladenzeichen oben rechts (eigene Zeichen in Markenfarbe, keine Originallogos: `ui/Shops.kt`, Web `SHOPS`/`shopMark` in `js/ui.js`), «!» für dringend wandert nach oben links. Alles liegt frei über der Karte, Höhe und Raster bleiben.
+- Bearbeiten-Fenster: Zeile «Kaufen bei» (Egal, Migros, Coop, Aldi, Lidl, Denner, Volg, Landi). Liste: Filter-Chips «Alle · Laden …» nur wenn Artikel mit Laden offen sind; Artikel ohne Laden bleiben immer sichtbar.
+- Geprüft: Server-Tests 50/50, Android im Emulator (Zuweisen, Zeichen, Filter). Web nur gebaut/getestet, nicht im Browser angeschaut.

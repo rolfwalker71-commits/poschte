@@ -126,6 +126,7 @@ class Store(context: Context, private val session: Session, private val onLogout
                     put("repeatDays", op.item.repeatDays)
                     put("offerShop", op.item.offerShop)
                     put("offerUntil", op.item.offerUntil)
+                    put("shop", op.item.shop)
                 },
             )
             is Op.Bought -> Api.json.decodeFromString<Item>(

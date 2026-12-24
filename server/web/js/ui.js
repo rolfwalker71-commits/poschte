@@ -108,13 +108,31 @@ export function press(element, onTap, onLong, onDouble) {
   return element;
 }
 
-export function tile({ name, category, image, info = '', urgent = false, missing = false, chosen = false, disabled = false, label, onTap, onLong, onDouble }) {
+/** Läden, bei denen ein Artikel gekauft werden soll: Name, Zeichen (Buchstaben) und Farbe der Marke. */
+export const SHOPS = [
+  { name: 'Migros', label: 'M', color: '#FF6600' }, { name: 'Coop', label: 'coop', color: '#E3000F' },
+  { name: 'Aldi', label: 'ALDI', color: '#00005F' }, { name: 'Lidl', label: 'Lidl', color: '#0050AA', round: true },
+  { name: 'Denner', label: 'D', color: '#E30613' }, { name: 'Volg', label: 'V', color: '#00843D' },
+  { name: 'Landi', label: 'L', color: '#00A650' },
+];
+
+/** Das kleine Zeichen eines Ladens; ein eigener Laden zeigt seinen ersten Buchstaben. */
+export function shopMark(name, size = 24) {
+  const brand = SHOPS.find((s) => s.name.toLowerCase() === name.trim().toLowerCase())
+    ?? { label: name.trim().slice(0, 1).toUpperCase(), color: '#5E5E5E' };
+  const mark = h(`span.ladenzeichen${brand.round ? '.rund' : ''}${brand.label.length > 2 ? '.lang' : ''}`, { role: 'img', 'aria-label': name }, brand.label);
+  mark.style.setProperty('--z', `${size}px`);
+  mark.style.background = brand.color;
+  return mark;
+}
+
+export function tile({ name, category, image, info = '', urgent = false, shop = '', missing = false, chosen = false, disabled = false, label, onTap, onLong, onDouble }) {
   const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}${missing ? '.fehlt' : ''}`, {
-    type: 'button', disabled, 'aria-label': [label, name, missing ? 'nicht gefunden' : '', info, urgent ? 'dringend' : ''].filter(Boolean).join(', '),
+    type: 'button', disabled, 'aria-label': [label, name, missing ? 'nicht gefunden' : '', info, urgent ? 'dringend' : '', shop ? `bei ${shop}` : ''].filter(Boolean).join(', '),
     'aria-pressed': chosen ? 'true' : undefined,
   }, itemImage(name, image, 58),
   h('span.kacheltext', {}, h('span.name', {}, name), missing && h('small.weg', {}, 'nicht gefunden'), info && h('small', {}, info)),
-  urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'));
+  urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'), shop && shopMark(shop, 24));
   if (onTap) press(element, onTap, onLong, onDouble);
   return aisleStyle(element, category);
 }

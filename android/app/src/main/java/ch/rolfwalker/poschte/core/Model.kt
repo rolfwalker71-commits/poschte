@@ -30,6 +30,8 @@ import kotlinx.serialization.Serializable
     /** Days after which the item comes back on the list once bought, 0 = never. */
     val repeatDays: Int = 0,
     val offerShop: String = "",
+    /** The shop the item is meant to be bought at, empty = any. */
+    val shop: String = "",
     /** Last day of the offer as yyyy-mm-dd, or empty. */
     val offerUntil: String = "",
     val addedBy: String? = null,

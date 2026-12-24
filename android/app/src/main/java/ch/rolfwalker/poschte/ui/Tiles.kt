@@ -49,6 +49,7 @@ fun ItemTile(
     modifier: Modifier = Modifier,
     info: String = "",
     urgent: Boolean = false,
+    shop: String = "",
     missing: Boolean = false,
     chosen: Boolean = false,
     enabled: Boolean = true,
@@ -110,11 +111,12 @@ fun ItemTile(
             }
             if (urgent) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp).background(MaterialTheme.colorScheme.error, CircleShape)
+                    Modifier.align(Alignment.TopStart).padding(6.dp).size(if (compact) 16.dp else 20.dp).background(MaterialTheme.colorScheme.error, CircleShape)
                         .semantics { contentDescription = "dringend" },
                     contentAlignment = Alignment.Center,
                 ) { Text("!", color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Black, fontSize = 12.sp, lineHeight = 12.sp) }
             }
+            if (shop.isNotEmpty()) ShopMark(shop, Modifier.align(Alignment.TopEnd).padding(if (compact) 5.dp else 8.dp), if (compact) 18 else 24)
         }
     }
 }

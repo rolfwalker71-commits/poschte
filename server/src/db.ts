@@ -108,6 +108,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN offer_shop TEXT NOT NULL DEFAULT '';
   ALTER TABLE items ADD COLUMN offer_until TEXT NOT NULL DEFAULT '';
   `,
+  // The shop an item is meant to be bought at (empty = any); not the shop of an offer.
+  `
+  ALTER TABLE items ADD COLUMN shop TEXT NOT NULL DEFAULT '';
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

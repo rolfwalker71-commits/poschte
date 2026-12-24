@@ -1,7 +1,7 @@
 // Die Liste: was zu holen ist, wer im Laden ist, was gerade gekauft wurde.
 import * as L from './logik.js';
 import * as store from './store.js';
-import { aisleStyle, avatar, chip, dialog, h, icon, itemImage, press, tile } from './ui.js';
+import { aisleStyle, avatar, chip, dialog, h, icon, itemImage, press, SHOPS, shopMark, tile } from './ui.js';
 
 const { details } = L;
 
@@ -20,6 +20,7 @@ export function listView(root, go) {
   // «Im Wägeli» zeigt statt der offenen Artikel, was gerade gekauft wurde.
   let showBought = false;
   let menuOpen = false;
+  let shopFilter = '';
   let watcher = null;
   // Escape schliesst das Menü; beim erneuten Aufbau der Ansicht den alten Zuhörer ersetzen.
   if (escape) document.removeEventListener('keydown', escape);
@@ -54,6 +55,16 @@ export function listView(root, go) {
         () => store.setSetting('list', entry.id));
     }));
 
+    // Wer in einem Laden steht, sieht, was dort hingehört (und was egal wo gekauft werden darf).
+    const shopsOnList = list ? [...new Set(L.openItems(data, list.id).map((i) => i.shop).filter(Boolean))] : [];
+    if (!shopsOnList.includes(shopFilter)) shopFilter = '';
+    const shopChips = shopsOnList.length > 0 && h('div.chips', {}, chip(shopFilter === '', 'Alle', () => { shopFilter = ''; render(); }),
+      shopsOnList.map((name) => {
+        const button = chip(shopFilter === name, name, () => { shopFilter = shopFilter === name ? '' : name; render(); });
+        button.prepend(shopMark(name, 18));
+        return button;
+      }));
+
     const waiting = store.state.cache.pending.length;
     const notices = [
       !store.state.online && h('p.hinweis', {}, 'Keine Verbindung. ',
@@ -72,7 +83,7 @@ export function listView(root, go) {
     const bought = L.boughtItems(data, list.id).filter((i) => L.recent(i.boughtAt, 12));
     const others = data.shopping.filter((s) => s.listId === list.id && s.userId !== me);
     const body = h('main.rollt.mitleiste', {},
-      chips, notices,
+      chips, shopChips, notices,
       others.map((s) => h('div.banner', {},
         avatar(L.personName(data, s.userId), L.person(data, s.userId)?.avatar, 28),
         `${L.personName(data, s.userId)} ist seit ${L.moment(s.since)} im Laden`)),
@@ -84,7 +95,7 @@ export function listView(root, go) {
         type: 'button', onclick: () => edit(item),
       }, h('span', {}, L.expiryNotice(item)))),
       showBought ? boughtList(data, bought)
-        : open.length ? [progress(open.length, bought.length, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : '', L.priceLine(open)), items(L.sortOpen(open))]
+        : open.length ? [progress(open.length, bought.length, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : '', L.priceLine(open)), items(L.sortOpen(open).filter((i) => !shopFilter || !i.shop || i.shop === shopFilter))]
           : done(data, list.id, bought.length > 0));
 
     root.replaceChildren(...[
@@ -135,7 +146,7 @@ export function listView(root, go) {
   function items(sorted) {
     if (store.settings.kacheln !== false) {
       return h(`div.raster.mix${store.settings.kompakt ? '.kompakt' : ''}`, {}, sorted.map((item) => tile({
-        name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent,
+        name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent, shop: item.shop,
         missing: !!item.missingAt,
         label: 'Gekauft', onTap: () => {}, onDouble: () => buy(item, true), onLong: () => edit(item),
       })));
@@ -260,6 +271,17 @@ export function listView(root, go) {
         });
         return button;
       }));
+      const buyAt = { value: item.shop ?? '' };
+      const buyChips = h('div.chips', {}, [chip(false, 'Egal', () => pick('')), ...SHOPS.map((s) => chip(false, s.name, () => pick(s.name)))]);
+      const pick = (name) => {
+        buyAt.value = name;
+        [...buyChips.children].forEach((button, index) => {
+          const on = (index === 0 ? '' : SHOPS[index - 1].name) === name;
+          button.classList.toggle('an', on);
+          button.setAttribute('aria-pressed', String(on));
+        });
+      };
+      pick(buyAt.value);
       const shop = h('input', { value: item.offerShop ?? '', maxLength: 40, autocomplete: 'off' });
       const until = h('input', { type: 'date', value: item.offerUntil ?? '', 'aria-label': 'Gültig bis' });
       const offerFields = h('div.aktionsfelder', { hidden: !flags.offer },
@@ -281,9 +303,9 @@ export function listView(root, go) {
       const edited = () => ({
         ...item, ...flags, quantity: quantity.value.trim(), note: note.value.trim(),
         price: L.parsePrice(price.value) ?? item.price ?? 0, repeatDays: repeat.days,
-        offerShop: shop.value.trim(), offerUntil: until.value,
+        offerShop: shop.value.trim(), offerUntil: until.value, shop: buyAt.value,
       });
-      const empty = { quantity: '', note: '', urgent: false, offer: false, optional: false, price: 0, repeatDays: 0, offerShop: '', offerUntil: '' };
+      const empty = { quantity: '', note: '', urgent: false, offer: false, optional: false, price: 0, repeatDays: 0, offerShop: '', offerUntil: '', shop: '' };
       const changed = () => Object.entries(empty).some(([key, fallback]) => edited()[key] !== (item[key] ?? fallback));
       return [
         // Der Fokus liegt auf dem Kopf, damit auf dem iPhone nicht sofort die Tastatur aufgeht.
@@ -303,6 +325,7 @@ export function listView(root, go) {
         h('div.chips', {}, ['1', '2', '4', '500 g', '1 kg', '1 l'].map((value) =>
           chip(false, value, () => { quantity.value = value; }))),
         h('label', {}, 'Beschreibung', note),
+        h('b.etikett', {}, 'Kaufen bei'), buyChips,
         h('label', {}, 'Preis (CHF)', price),
         h('div.chips', {}, flag('urgent', 'Dringend'), flag('offer', 'Aktion'), flag('optional', 'Wenn’s passt')),
         offerFields,

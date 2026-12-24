@@ -308,6 +308,11 @@ describe('Preis, Wiederholung und Aktion', () => {
     // Ein älterer Client kennt die Felder nicht und darf sie nicht löschen.
     const old = await put({ name: 'Butter', quantity: '2' });
     assert.deepEqual([old.data.price, old.data.repeatDays, old.data.offerShop], [349, 14, 'Migros']);
+    // Der Laden (wo gekauft wird) ist ein eigenes Feld und bleibt bei alten Clients erhalten.
+    assert.equal(old.data.shop, '');
+    assert.equal((await put({ name: 'Butter', shop: 'Coop' })).data.shop, 'Coop');
+    assert.equal((await put({ name: 'Butter', quantity: '3' })).data.shop, 'Coop');
+    assert.equal((await put({ name: 'Butter', shop: '' })).data.shop, '');
     assert.equal((await put({ name: 'Butter', price: -1 })).status, 400);
     assert.equal((await put({ name: 'Butter', repeatDays: 1.5 })).status, 400);
     assert.equal((await put({ name: 'Butter', offerUntil: '2026-02-30' })).status, 400);

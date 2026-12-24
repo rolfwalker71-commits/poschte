@@ -18,7 +18,7 @@ Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Ap
 | `POST /api/groups/:id/invites` | | Einladung in die Gruppe |
 | `POST /api/lists` | `name`, `groupId` | Liste; ohne `groupId` privat |
 | `PATCH`, `DELETE /api/lists/:id` | `name` | |
-| `PUT /api/lists/:id/items/:itemId` | `name`, `category`, `catalogKey`, `quantity`, `note`, `urgent`, `offer`, `optional`, `price` (Rappen, 0 = unbekannt), `repeatDays` (0–365, 0 = nie), `offerShop`, `offerUntil` (`yyyy-mm-dd` oder leer) | Anlegen oder ändern; `itemId` ist eine UUID vom Gerät; fehlende Felder bleiben, wie sie sind |
+| `PUT /api/lists/:id/items/:itemId` | `name`, `category`, `catalogKey`, `quantity`, `note`, `urgent`, `offer`, `optional`, `price` (Rappen, 0 = unbekannt), `repeatDays` (0–365, 0 = nie), `offerShop`, `offerUntil` (`yyyy-mm-dd` oder leer), `shop` (Laden, in dem der Artikel gekauft werden soll, max. 40 Zeichen, leer = egal) | Anlegen oder ändern; `itemId` ist eine UUID vom Gerät; fehlende Felder bleiben, wie sie sind |
 | (Server-Aufgabe) | | Gekaufte Artikel mit `repeatDays > 0` kommen nach dieser Frist als neuer Artikel zurück auf die Liste (Prüfung alle 10 Minuten); der Einkauf bleibt im Verlauf |
 | `POST /api/items/:id/bought` | `bought` | Abhaken oder zurücksetzen |
 | `POST /api/items/:id/missing` | `missing` | «Nicht gefunden»: bleibt offen mit `missingBy`/`missingAt`; Abhaken hebt es auf |

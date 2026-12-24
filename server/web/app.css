@@ -316,4 +316,10 @@ button.banner.aktion { background: var(--ton) !important; color: var(--aufton); 
 .raster.mix.kompakt .kachel .name { font-size: 12px; line-height: 15px; }
 .raster.mix.kompakt .kachel .kacheltext { height: auto; max-height: 46px; margin-top: 4px; }
 .raster.mix.kompakt .kachel small { font-size: 10px; line-height: 12px; -webkit-line-clamp: 1; }
+.kachel .dringend { right: auto; left: 6px; top: 6px; width: 20px; height: 20px; line-height: 20px; }
+.ladenzeichen { position: absolute; top: 8px; right: 8px; width: var(--z); height: var(--z); border-radius: calc(var(--z) * .28); display: inline-flex; align-items: center; justify-content: center; color: #fff; font: 700 calc(var(--z) * .54)/1 Varela, system-ui, sans-serif; white-space: nowrap; }
+.ladenzeichen.lang { font-size: calc(var(--z) * .36); letter-spacing: -.02em; }
+.ladenzeichen.rund { border-radius: 50%; box-shadow: inset 0 0 0 2px #FFF000; }
+.chip .ladenzeichen { position: static; margin-right: 6px; vertical-align: -4px; }
+.raster.mix.kompakt .kachel .ladenzeichen { top: 5px; right: 5px; --z: 18px !important; }
 .raster.mix.kompakt .kachel .dringend { top: 5px; right: 5px; width: 16px; height: 16px; font-size: 10px; line-height: 16px; }

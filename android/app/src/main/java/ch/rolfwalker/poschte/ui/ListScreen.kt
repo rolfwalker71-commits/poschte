@@ -149,6 +149,7 @@ fun ListScreen(
     var editing by remember { mutableStateOf<String?>(null) }
     var announcing by remember { mutableStateOf(false) }
     var showBought by remember { mutableStateOf(false) }
+    var shopFilter by remember { mutableStateOf("") }
 
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
     val group = data.groups.firstOrNull { it.id == list?.groupId }
@@ -158,6 +159,9 @@ fun ListScreen(
         store.setBought(item, bought)
     }
 
+    val shopsOnList = list?.let { l -> data.open(l.id).map { it.shop }.filter { it.isNotEmpty() }.distinct() }.orEmpty()
+    // A filter whose shop has nothing left on the list no longer applies.
+    val activeShop = shopFilter.takeIf { it in shopsOnList }.orEmpty()
     val others = data.shopping.filter { it.listId == list?.id && it.userId != me }
     val iAmThere = data.shopping.any { it.listId == list?.id && it.userId == me }
     val plans = list?.let { data.plans(it.id) }.orEmpty()
@@ -185,6 +189,18 @@ fun ListScreen(
                         val owner = data.groups.firstOrNull { it.id == entry.groupId }?.name ?: "privat"
                         val ambiguous = data.groups.size > 1 || entry.groupId == null
                         BrandChip(entry.id == list?.id, if (ambiguous) "${entry.name} ($owner)" else entry.name) { onSelect(entry.id) }
+                    }
+                }
+            }
+            if (shopsOnList.isNotEmpty()) {
+                // Whoever stands in a shop sees what belongs there (and what may be bought anywhere).
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = activeShop.isEmpty(), onClick = { shopFilter = "" }, label = { Text("Alle") })
+                    shopsOnList.forEach { name ->
+                        FilterChip(
+                            selected = activeShop == name, onClick = { shopFilter = if (activeShop == name) "" else name },
+                            label = { Text(name) }, leadingIcon = { ShopMark(name, size = 18) },
+                        )
                     }
                 }
             }
@@ -235,7 +251,8 @@ fun ListScreen(
                 }
             } else {
                 // Categories give the order of the aisles; urgent items first within them.
-                val sorted = open.sortedWith(
+                val visible = if (activeShop.isEmpty()) open else open.filter { it.shop.isEmpty() || it.shop == activeShop }
+                val sorted = visible.sortedWith(
                     compareBy<Item> { Catalog.categories.indexOf(it.category).let { i -> if (i < 0) 99 else i } }
                         .thenByDescending { it.urgent }.thenBy { it.addedAt },
                 )
@@ -267,7 +284,7 @@ fun ListScreen(
                         }
                         itemsIndexed(sorted, key = { _, item -> item.id }) { _, item ->
                             ItemTile(
-                                item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent,
+                                item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent, shop = item.shop,
                                 missing = item.missingAt != null, large = true, compact = compact,
                                 clickLabel = "Gekauft", onLong = { editing = item.id }, onDouble = { buy(item, true) }, onClick = {},
                             )
@@ -627,6 +644,7 @@ private fun EditSheet(
     var price by remember(item.id) { mutableStateOf(Format.priceField(item.price)) }
     var repeatDays by remember(item.id) { mutableStateOf(item.repeatDays) }
     var shop by remember(item.id) { mutableStateOf(item.offerShop) }
+    var buyAt by remember(item.id) { mutableStateOf(item.shop) }
     var until by remember(item.id) { mutableStateOf(item.offerUntil) }
     var pickDate by remember { mutableStateOf(false) }
     // Open at full height right away: a half expanded sheet has to be dragged up to reach "Speichern".
@@ -634,7 +652,7 @@ private fun EditSheet(
     fun edited() = item.copy(
         quantity = quantity.trim(), note = note.trim(), urgent = urgent, offer = offer, optional = optional,
         price = Format.parsePrice(price) ?: item.price, repeatDays = repeatDays,
-        offerShop = if (offer) shop.trim() else "", offerUntil = if (offer) until else "",
+        offerShop = if (offer) shop.trim() else "", offerUntil = if (offer) until else "", shop = buyAt,
     )
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = sheet,
@@ -667,6 +685,16 @@ private fun EditSheet(
                 FilterChip(selected = urgent, onClick = { urgent = !urgent }, label = { Text("Dringend") })
                 FilterChip(selected = offer, onClick = { offer = !offer }, label = { Text("Aktion") })
                 FilterChip(selected = optional, onClick = { optional = !optional }, label = { Text("Wenn’s passt") })
+            }
+            Text("Kaufen bei", Modifier.padding(top = 4.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = buyAt.isEmpty(), onClick = { buyAt = "" }, label = { Text("Egal") })
+                Shops.all.forEach {
+                    FilterChip(
+                        selected = buyAt == it.name, onClick = { buyAt = if (buyAt == it.name) "" else it.name },
+                        label = { Text(it.name) }, leadingIcon = { ShopMark(it.name, size = 18) },
+                    )
+                }
             }
             if (offer) {
                 OutlinedTextField(shop, { shop = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Laden") }, singleLine = true)

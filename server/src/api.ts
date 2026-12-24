@@ -131,6 +131,7 @@ const itemView = (item: Row) => ({
   price: item.price,
   repeatDays: item.repeat_days,
   offerShop: item.offer_shop,
+  shop: item.shop,
   offerUntil: item.offer_until,
   addedBy: item.added_by,
   addedAt: item.added_at,
@@ -281,6 +282,7 @@ function itemFields(body: Body, current?: Row) {
     repeat_days: whole(body, 'repeatDays', 365, Number(current?.repeat_days ?? 0)),
     offer_shop: text(body, 'offerShop', 40, current?.offer_shop ?? ''),
     offer_until: day(body, 'offerUntil', String(current?.offer_until ?? '')),
+    shop: text(body, 'shop', 40, current?.shop ?? ''),
   };
 }
 
@@ -337,10 +339,10 @@ export function reopenDue(ctx: Context, now = new Date()) {
       if (twin || n >= MAX_ITEMS_PER_LIST) return false;
       db.prepare(
         `INSERT INTO items (id, list_id, name, category, catalog_key, quantity, note, urgent, offer, optional,
-         price, repeat_days, offer_shop, offer_until, added_by, added_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?)`,
+         price, repeat_days, offer_shop, offer_until, shop, added_by, added_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?)`,
       ).run(newId, old.list_id, old.name, old.category, old.catalog_key, old.quantity, old.note, old.offer, old.optional,
-        old.price, old.repeat_days, old.offer_shop, old.offer_until, old.added_by, nowIso(), nowIso());
+        old.price, old.repeat_days, old.offer_shop, old.offer_until, old.shop, old.added_by, nowIso(), nowIso());
       return true;
     });
     publishItem(ctx, list, String(old.id));
@@ -502,11 +504,11 @@ export const routes: Route[] = [
       if (current && current.list_id !== list.id) throw notFound();
       const f = itemFields(body, current);
       const values = [f.name, f.category, f.catalog_key, f.quantity, f.note, f.urgent, f.offer, f.optional,
-        f.price, f.repeat_days, f.offer_shop, f.offer_until, nowIso()];
+        f.price, f.repeat_days, f.offer_shop, f.offer_until, f.shop, nowIso()];
       if (current) {
         db.prepare(
           `UPDATE items SET name=?, category=?, catalog_key=?, quantity=?, note=?, urgent=?, offer=?, optional=?,
-           price=?, repeat_days=?, offer_shop=?, offer_until=?, updated_at=? WHERE id=?`,
+           price=?, repeat_days=?, offer_shop=?, offer_until=?, shop=?, updated_at=? WHERE id=?`,
         ).run(...values, itemId);
       } else {
         const { n } = db.prepare('SELECT COUNT(*) AS n FROM items WHERE list_id = ? AND bought_at IS NULL')
@@ -514,8 +516,8 @@ export const routes: Route[] = [
         if (n >= MAX_ITEMS_PER_LIST) throw new ApiError(409, 'limit', 'Die Liste ist voll.');
         db.prepare(
           `INSERT INTO items (name, category, catalog_key, quantity, note, urgent, offer, optional,
-           price, repeat_days, offer_shop, offer_until, updated_at,
-           id, list_id, added_by, added_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           price, repeat_days, offer_shop, offer_until, shop, updated_at,
+           id, list_id, added_by, added_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         ).run(...values, itemId, list.id, session!.userId, nowIso());
       }
       return { added: !current, urgent: !!f.urgent && !current?.urgent };

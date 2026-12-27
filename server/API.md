@@ -10,6 +10,10 @@ Fehler: `{ "error": { "code", "message" } }`. Zeiten sind ISO 8601 (UTC); die Ap
 | `POST /api/invites/redeem` | `code`, `name`, `deviceName`, `groupName` | Einlösen; liefert `token`. Mit Anmeldung nur Gruppenbeitritt (`token: null`) |
 | `GET /api/sync` | | Alles Sichtbare: `me`, `groups`, `lists`, `items`, `shopping`, `plans` |
 | `PATCH /api/me` | `name`, `avatar` | Eigener Name und Avatar (`m1`–`m5`, `f1`–`f5`, `b1`–`b5`, `g1`–`g5` oder leer); beides einzeln möglich |
+| `PATCH /api/users/:id` | `name`, `avatar` | Wie `/api/me`, aber für jede Person, mit der man eine Gruppe teilt (jeder für jeden); sonst 404. Ein Avatar aus dem Set oder leer löscht ein vorhandenes Foto |
+| `PUT /api/users/:id/photo` | `data` (Base64 eines kleinen JPEG/PNG/WebP, höchstens 120 KB) | Foto setzen (gleiche Regel wie oben); `avatar` wird `p` + 22 Zeichen Token. Antwort `{id, name, avatar}`, Gruppe bekommt ein `group`-Ereignis |
+| `DELETE /api/users/:id/photo` | – | Foto entfernen, Avatar leer |
+| `GET /foto/:token` | – | Foto ohne Anmeldung; das zufällige Token (neu bei jedem Foto) ist das einzige Zugriffsrecht und steht nur im `avatar` der Gruppenmitglieder. Unveränderlich, `Cache-Control: immutable` |
 | `GET /api/devices`, `DELETE /api/devices/:id` | | Eigene Geräte |
 | `POST /api/devices/invite` | | Einladung für ein weiteres Gerät |
 | `POST /api/groups` | `name` | Gruppe anlegen |

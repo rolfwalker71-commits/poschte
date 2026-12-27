@@ -112,6 +112,17 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE items ADD COLUMN shop TEXT NOT NULL DEFAULT '';
   `,
+  // A person's own photo (small JPEG/PNG/WebP). The token in the URL is the only access right, so it is
+  // random and new for every photo; users.avatar then holds 'p' + token.
+  `
+  CREATE TABLE photos (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    token TEXT NOT NULL UNIQUE,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

@@ -391,3 +391,11 @@ button.banner.aktion { background: var(--ton) !important; color: var(--aufton); 
 .haken2 { isolation: isolate; }
 .reihen > .reihe { margin-top: 5px; }
 .sektion.gang { background: none !important; }
+
+/* Person dialog: big avatar, photo actions, name field */
+.profilbild { display: flex; justify-content: center; }
+.profilbild .avatar { box-shadow: 0 0 0 3px var(--petrol); }
+.knoepfe.mitte { justify-content: center; }
+.feld { display: block; }
+.feld input { width: 100%; margin-top: 4px; }
+.mitglied > span:nth-child(2) { cursor: pointer; }

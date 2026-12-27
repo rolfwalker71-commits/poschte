@@ -346,3 +346,60 @@ describe('Preis, Wiederholung und Aktion', () => {
     assert.equal((await call('GET', '/api/sync', a.token)).data.items.length, items.length);
   });
 });
+
+describe('Personen und Fotos', () => {
+  // A 1x1 JPEG header is enough: the server only checks the first bytes and the size.
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString('base64');
+
+  it('lässt jede Person in der Gruppe Name, Avatar und Foto der anderen ändern', async () => {
+    const anna = await household('Anna');
+    const ben = await member(anna, 'Ben');
+    const socket = await listen(anna.token);
+
+    const renamed = await call('PATCH', `/api/users/${ben.userId}`, anna.token, { name: 'Benjamin', avatar: 'm2' });
+    assert.deepEqual(renamed.data, { id: ben.userId, name: 'Benjamin', avatar: 'm2' });
+    await until(() => socket.events.some((e) => e.type === 'group' && e.group.members.some((m: any) => m.id === ben.userId && m.name === 'Benjamin')));
+
+    const put = await call('PUT', `/api/users/${ben.userId}/photo`, anna.token, { data: jpeg });
+    assert.equal(put.status, 200);
+    assert.match(put.data.avatar, /^p[A-Za-z0-9_-]{22}$/);
+    const picture = await fetch(`http://${base}/foto/${put.data.avatar.slice(1)}`);
+    assert.equal(picture.status, 200);
+    assert.equal(picture.headers.get('content-type'), 'image/jpeg');
+    assert.equal(picture.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal((await picture.arrayBuffer()).byteLength, Buffer.from(jpeg, 'base64').length);
+
+    // A new photo gets a new token; the old link stops working.
+    const again = await call('PUT', `/api/users/${ben.userId}/photo`, ben.token, { data: jpeg });
+    assert.notEqual(again.data.avatar, put.data.avatar);
+    assert.equal((await fetch(`http://${base}/foto/${put.data.avatar.slice(1)}`)).status, 404);
+
+    // A rename keeps the photo.
+    const keep = await call('PATCH', `/api/users/${ben.userId}`, anna.token, { name: 'Ben M.' });
+    assert.equal(keep.status, 200);
+    assert.equal(keep.data.avatar, again.data.avatar);
+    assert.equal((await call('PATCH', '/api/me', ben.token, { name: 'Ben' })).data.avatar, again.data.avatar);
+
+    // Choosing a picture of the set, or removing, drops the photo.
+    assert.equal((await call('PATCH', `/api/users/${ben.userId}`, anna.token, { avatar: 'm3' })).data.avatar, 'm3');
+    assert.equal((await fetch(`http://${base}/foto/${again.data.avatar.slice(1)}`)).status, 404);
+    await call('PUT', `/api/users/${ben.userId}/photo`, anna.token, { data: jpeg });
+    assert.equal((await call('DELETE', `/api/users/${ben.userId}/photo`, anna.token)).data.avatar, '');
+    socket.ws.close();
+  });
+
+  it('lehnt Fremde, falsche Bilder und zu grosse Bilder ab', async () => {
+    const anna = await household('Anna');
+    const fremd = await household('Fremd');
+    assert.equal((await call('PATCH', `/api/users/${fremd.userId}`, anna.token, { name: 'X' })).status, 404);
+    assert.equal((await call('PUT', `/api/users/${fremd.userId}/photo`, anna.token, { data: jpeg })).status, 404);
+    assert.equal((await call('PUT', `/api/users/${anna.userId}/photo`, null, { data: jpeg })).status, 401);
+    assert.equal((await call('PUT', `/api/users/${anna.userId}/photo`, anna.token, { data: Buffer.from('<svg onload=x>').toString('base64') })).status, 400);
+    assert.equal((await call('PUT', `/api/users/${anna.userId}/photo`, anna.token, { data: 'kein base64!' })).status, 400);
+    const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(130 * 1024)]).toString('base64');
+    assert.equal((await call('PUT', `/api/users/${anna.userId}/photo`, anna.token, { data: big })).status, 413);
+    // The photo link cannot be guessed from a bad token, and a photo avatar cannot be set by hand.
+    assert.equal((await fetch(`http://${base}/foto/AAAAAAAAAAAAAAAAAAAAAA`)).status, 404);
+    assert.equal((await call('PATCH', '/api/me', anna.token, { avatar: 'pAAAAAAAAAAAAAAAAAAAAAA' })).status, 400);
+  });
+});

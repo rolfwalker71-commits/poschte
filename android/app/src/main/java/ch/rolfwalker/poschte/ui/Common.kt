@@ -18,6 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import ch.rolfwalker.poschte.core.Person
+import ch.rolfwalker.poschte.core.Photo
+import ch.rolfwalker.poschte.core.Photos
+import ch.rolfwalker.poschte.poschte
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -83,13 +88,20 @@ fun ItemImage(name: String, catalogKey: String, size: Dp) {
     if (image != null) Image(image, null, Modifier.size(size), contentScale = ContentScale.Fit)
 }
 
-/** The chosen avatar of a person, otherwise their initial. */
+/** The chosen avatar of a person (set picture or uploaded photo), otherwise their initial. */
 @Composable
 fun Avatar(name: String, avatar: String, size: Dp = 36.dp) {
     val context = LocalContext.current
-    val image = remember(avatar) { if (avatar.isEmpty()) null else picture(context, "avatare/$avatar")?.asImageBitmap() }
-    if (image != null) {
-        Image(image, name, Modifier.size(size).clip(CircleShape))
+    val server = context.poschte.session.account.collectAsState().value?.server.orEmpty()
+    val image = remember(avatar) { if (avatar.isEmpty() || Photo.isPhoto(avatar)) null else picture(context, "avatare/$avatar")?.asImageBitmap() }
+    // Photos come from the cache at once, otherwise from the server; the initial shows meanwhile and on failure.
+    val photo by produceState(Photos.cached(avatar), avatar, server) {
+        if (Photo.isPhoto(avatar) && value == null && server.isNotEmpty()) value = Photos.load(context, server, avatar)
+    }
+    // produceState keeps its last value when the avatar changes: only use it for a photo avatar.
+    val shown = image ?: photo?.takeIf { Photo.isPhoto(avatar) }?.asImageBitmap()
+    if (shown != null) {
+        Image(shown, name, Modifier.size(size).clip(CircleShape), contentScale = ContentScale.Crop)
         return
     }
     val color = letterColors[(name.hashCode() and Int.MAX_VALUE) % letterColors.size]
@@ -129,10 +141,10 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
 
 /** All avatars in a grid; the empty choice goes back to the initial. */
 @Composable
-fun AvatarDialog(name: String, selected: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+fun AvatarDialog(name: String, selected: String, title: String = "Bild wählen", onDismiss: () -> Unit, onPick: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Dein Bild") },
+        title = { Text(title) },
         text = {
             LazyVerticalGrid(
                 GridCells.Adaptive(64.dp), Modifier.heightIn(max = 420.dp),

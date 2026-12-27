@@ -16,6 +16,10 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import ch.rolfwalker.poschte.R
+import ch.rolfwalker.poschte.core.Photo
+import ch.rolfwalker.poschte.core.Photos
+import ch.rolfwalker.poschte.poschte
+import kotlinx.coroutines.runBlocking
 import ch.rolfwalker.poschte.ui.MainActivity
 
 /** Draws the notifications; the server only sends their text. */
@@ -102,6 +106,12 @@ object Notices {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val picture = if (avatar.matches(Regex("[mfbg][1-5]"))) {
             runCatching { context.assets.open("avatare/$avatar.webp").use(BitmapFactory::decodeStream) }.getOrNull()
+        } else if (Photo.isPhoto(avatar)) {
+            // Cached photo, or a short fetch; the initial is the fallback.
+            val server = context.poschte.session.account.value?.server.orEmpty()
+            Photos.cached(avatar) ?: runCatching {
+                if (server.isEmpty()) null else runBlocking { Photos.load(context, server, avatar, timeoutSeconds = 3) }
+            }.getOrNull()
         } else null
         if (picture != null) {
             val scaled = Bitmap.createScaledBitmap(picture, size, size, true)

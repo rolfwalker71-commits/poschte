@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { DatabaseSync } from 'node:sqlite';
-import { authenticate, reopenDue, routes, type Context } from './api.ts';
+import { authenticate, photoByToken, reopenDue, routes, type Context } from './api.ts';
 import { ApiError } from './core.ts';
 import { createNotifier } from './notify.ts';
 import { createPush, type Push } from './push.ts';
@@ -10,12 +10,12 @@ import { createStatic } from './static.ts';
 const MAX_BODY = 16 * 1024;
 const PUBLIC_PER_MINUTE = 30;
 
-async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
+async function readJson(request: IncomingMessage, limit = MAX_BODY): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BODY) throw new ApiError(413, 'too_large', 'Anfrage zu gross.');
+    if (size > limit) throw new ApiError(413, 'too_large', 'Anfrage zu gross.');
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -67,9 +67,25 @@ export function createApp(options: {
   };
 
   server.on('request', async (request, response) => {
+    // A client that drops the connection mid-request must not take the process down.
+    request.on('error', () => {});
+    response.on('error', () => {});
     const path = (request.url ?? '/').split('?')[0]!;
     try {
       if (webApp(request, response, path)) return;
+      // A photo is fetched with its random token as the only access right (an <img> cannot send a header).
+      const photo = request.method === 'GET' ? path.match(/^\/foto\/([A-Za-z0-9_-]{22})$/) : null;
+      if (photo) {
+        const found = photoByToken(db, photo[1]!);
+        if (!found) throw new ApiError(404, 'not_found', 'Nicht gefunden.');
+        response.writeHead(200, {
+          'content-type': found.mime, 'content-length': found.data.length, 'x-content-type-options': 'nosniff',
+          'cache-control': 'public, max-age=31536000, immutable', 'content-security-policy': "default-src 'none'",
+          'referrer-policy': 'no-referrer',
+        });
+        response.end(found.data);
+        return;
+      }
       let params: string[] = [];
       const match = routes.find((r) => {
         const found = r.method === request.method ? path.match(r.pattern) : null;
@@ -85,7 +101,7 @@ export function createApp(options: {
         hits.set(ip, count);
         if (count > PUBLIC_PER_MINUTE) throw new ApiError(429, 'slow_down', 'Zu viele Versuche, bitte kurz warten.');
       }
-      const body = request.method === 'GET' || request.method === 'DELETE' ? {} : await readJson(request);
+      const body = request.method === 'GET' || request.method === 'DELETE' ? {} : await readJson(request, match.maxBody);
       const result = match.handle(context, { params, body, session });
       reply(response, result === undefined ? 204 : 200, result);
     } catch (error) {

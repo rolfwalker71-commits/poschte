@@ -109,7 +109,7 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
     val me = context.poschte.session.account.collectAsState().value?.userId
     var ask by remember { mutableStateOf<Ask?>(null) }
     var invite by remember { mutableStateOf<Invite?>(null) }
-    var pickAvatar by remember { mutableStateOf(false) }
+    var editPerson by remember { mutableStateOf<String?>(null) }
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
 
     val stripes = listOf(Brand.petrol, Brand.leaf, Color(0xFF6D4A9A), Color(0xFF2F6F9F))
@@ -139,14 +139,10 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
                             }
                             group.members.forEach { member ->
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    if (member.id == me) {
-                                        Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Bild wählen") { pickAvatar = true }) {
-                                            Avatar(member.name, member.avatar, 46.dp)
-                                        }
-                                    } else {
+                                    Box(Modifier.clip(CircleShape).clickable(onClickLabel = "Profil bearbeiten") { editPerson = member.id }) {
                                         Avatar(member.name, member.avatar, 46.dp)
                                     }
-                                    Column(Modifier.weight(1f)) {
+                                    Column(Modifier.weight(1f).clickable(onClickLabel = "Profil bearbeiten") { editPerson = member.id }) {
                                         Text(member.name, fontWeight = FontWeight.Bold)
                                         val since = Format.date(member.joinedAt)
                                         val info = listOfNotNull(
@@ -224,13 +220,7 @@ fun GroupScreen(selected: String?, onSelect: (String) -> Unit, onJoin: () -> Uni
         ) { run { store.request("DELETE", "/api/groups/${current.groupId}/members/${current.userId}") } }
     }
     invite?.let { InviteDialog(it, "Jemanden einladen") { invite = null } }
-    if (pickAvatar) {
-        val own = data.groups.flatMap { it.members }.firstOrNull { it.id == me }
-        AvatarDialog(own?.name.orEmpty(), own?.avatar.orEmpty(), onDismiss = { pickAvatar = false }) { key ->
-            pickAvatar = false
-            scope.launch { store.request("PATCH", "/api/me") { put("avatar", key) } }
-        }
-    }
+    editPerson?.let { PersonSheet(it) { editPerson = null } }
 }
 
 @Composable

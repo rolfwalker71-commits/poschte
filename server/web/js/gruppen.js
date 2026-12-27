@@ -3,7 +3,8 @@ import { forget, prepare, section as notifications } from './meldungen.js';
 import * as L from './logik.js';
 import * as store from './store.js';
 import { currentList } from './liste.js';
-import { askName, avatar, chip, confirmAction, dialog, h, header, icon, pickAvatar, qrImage } from './ui.js';
+import { squarePhoto } from './foto.js';
+import { askName, avatar, chip, confirmAction, dialog, h, header, icon, pickAvatar, qrImage, snackbar } from './ui.js';
 
 const STRIPES = ['#0E7C7B', '#1F7A50', '#6D4A9A', '#2F6F9F'];
 
@@ -30,8 +31,74 @@ function showInvite(invite, title) {
 }
 
 const message = () => store.state.message && h('p.fehler', { onclick: () => store.say(null) }, store.state.message);
-const changeAvatar = (name, current) =>
-  pickAvatar(name, current, (key) => store.request('PATCH', '/api/me', { avatar: key }));
+
+/** Dialog to change name, picture or photo of any member of a shared group (everyone may do this for everyone). */
+function personDialog(person, own) {
+  const id = encodeURIComponent(person.id);
+  // store.request already stored the server's message (shown on the page); an offline failure only sets the offline flag.
+  const fail = (text) => snackbar(store.state.message ?? text);
+  dialog((close) => {
+    const picker = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Foto aus Galerie wählen' });
+    const status = h('p.leise', { role: 'status' });
+    const name = h('input', { value: person.name, maxLength: 40, required: true, 'aria-label': 'Name', autocomplete: 'off' });
+    const buttons = [];
+    const busy = (text) => { status.textContent = text ?? ''; buttons.forEach((b) => { b.disabled = Boolean(text); }); };
+    const run = async (text, action, error) => {
+      busy(text);
+      store.say(null);
+      const done = await action();
+      if (done) close();
+      else { busy(null); fail(error); }
+    };
+    picker.addEventListener('change', async () => {
+      const file = picker.files?.[0];
+      picker.value = '';
+      if (!file) return;
+      busy('Foto wird vorbereitet …');
+      let data;
+      try {
+        data = await squarePhoto(file);
+      } catch (error) {
+        busy(null);
+        fail(error?.message || 'Das Bild lässt sich nicht lesen.');
+        return;
+      }
+      await run('Foto wird hochgeladen …', () => store.request('PUT', `/api/users/${id}/photo`, { data }),
+        'Das Foto konnte nicht gespeichert werden. Bist du online?');
+    });
+    const button = (label, onclick, cls = '') => {
+      const b = h(`button.text${cls}`, { type: 'button', onclick }, label);
+      buttons.push(b);
+      return b;
+    };
+    const hasPhoto = person.avatar?.[0] === 'p';
+    return h('form', {
+      onsubmit: (e) => {
+        e.preventDefault();
+        const value = name.value.trim();
+        if (!value || value === person.name) { close(); return; }
+        run('Wird gespeichert …', () => store.request('PATCH', `/api/users/${id}`, { name: value }),
+          'Der Name konnte nicht gespeichert werden. Bist du online?');
+      },
+    },
+    h('h2', {}, own ? 'Dein Profil' : person.name),
+    h('div.profilbild', {}, avatar(person.name, person.avatar, 96)),
+    picker,
+    h('div.knoepfe.mitte', {},
+      button('Foto aus Galerie wählen', () => picker.click()),
+      button('Avatar aus der Auswahl', () => {
+        close();
+        pickAvatar(person.name, person.avatar, (key) => store.request('PATCH', `/api/users/${id}`, { avatar: key })
+          .then((ok) => { if (!ok) fail('Das Bild konnte nicht gespeichert werden. Bist du online?'); }));
+      }),
+      hasPhoto && button('Foto entfernen', () => run('Foto wird entfernt …',
+        () => store.request('DELETE', `/api/users/${id}/photo`), 'Das Foto konnte nicht entfernt werden. Bist du online?'), '.rot')),
+    h('label.feld', {}, h('b.etikett', {}, 'Name'), name),
+    status,
+    h('p.leise', {}, 'Alle in der Gruppe dürfen Namen und Bild ändern.'),
+    h('div.knoepfe', {}, h('button.text', { type: 'button', onclick: close }, 'Abbrechen'), (buttons[buttons.length] = h('button.text', {}, 'Speichern'))));
+  });
+}
 
 export function groupView(root, go, { join }) {
   function render() {
@@ -60,11 +127,9 @@ export function groupView(root, go, { join }) {
         since && m.id !== group.ownerId && !shopping && `dabei seit ${since}`,
       ].filter(Boolean).join(', ');
       return h('div.mitglied', {},
-        own
-          ? h('button.nackt', { type: 'button', 'aria-label': 'Bild wählen', onclick: () => changeAvatar(m.name, m.avatar) },
-            avatar(m.name, m.avatar, 46))
-          : avatar(m.name, m.avatar, 46),
-        h('span', {}, h('b', {}, m.name), info && h('small', {}, info)),
+        h('button.nackt', { type: 'button', 'aria-label': `${m.name}: Profil bearbeiten`, onclick: () => personDialog(m, own) },
+          avatar(m.name, m.avatar, 46)),
+        h('span', { onclick: () => personDialog(m, own) }, h('b', {}, m.name), info && h('small', {}, info)),
         (own || group.ownerId === me) && h('button.text', {
           type: 'button',
           onclick: () => confirmAction(own ? 'Gruppe verlassen?' : `${m.name} entfernen?`,
@@ -128,8 +193,8 @@ export function settingsView(root, go) {
     const name = me?.name ?? '';
     root.replaceChildren(header({ title: 'Einstellungen', onBack: () => go('') }), h('main.rollt', {},
       message(),
-      h('button.ich', { type: 'button', onclick: () => changeAvatar(name, me?.avatar ?? '') },
-        avatar(name, me?.avatar, 64), h('b', {}, name), h('span', {}, 'Bild wählen')),
+      h('button.ich', { type: 'button', onclick: () => me && personDialog(me, true) },
+        avatar(name, me?.avatar, 64), h('b', {}, name), h('span', {}, 'Profil bearbeiten')),
       h('div.zeile', {}, 'Dein Name', h('button.text', {
         type: 'button',
         onclick: () => askName('Dein Name', name, 'Speichern', (value) => store.request('PATCH', '/api/me', { name: value })),

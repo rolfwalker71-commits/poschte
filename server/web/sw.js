@@ -1,9 +1,9 @@
 // Damit die App ohne Empfang startet. Programm: zuerst vom Server (so ist es nach einem Update
 // sofort neu), sonst aus dem Speicher. Bilder und Schrift: aus dem Speicher, im Hintergrund erneuert.
-const CACHE = 'poschte-17';
+const CACHE = 'poschte-18';
 const SHELL = [
   '/', '/app.css', '/manifest.webmanifest',
-  '/js/app.js', '/js/anmelden.js', '/js/artikel.js', '/js/gruppen.js', '/js/katalog.js', '/js/liste.js',
+  '/js/app.js', '/js/anmelden.js', '/js/artikel.js', '/js/foto.js', '/js/gruppen.js', '/js/katalog.js', '/js/liste.js',
   '/js/logik.js', '/js/meldungen.js', '/js/store.js', '/js/ui.js', '/js/verlauf.js',
   '/schrift/varela_round.ttf', '/bilder/logo.png', '/bilder/wagen.png', '/bilder/nacht/wagen.png',
   '/bilder/art_laden.jpg', '/bilder/art_willkommen.jpg',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/join') return;
   const key = url.pathname;
-  if (/^\/(bilder|schrift|icons)\//.test(key)) {
+  if (/^\/(bilder|schrift|icons|foto)\//.test(key)) {
     const fresh = fetchAndKeep(event.request, key);
     event.respondWith(caches.match(key).then((hit) => hit ?? fresh));
     event.waitUntil(fresh.catch(() => {}));

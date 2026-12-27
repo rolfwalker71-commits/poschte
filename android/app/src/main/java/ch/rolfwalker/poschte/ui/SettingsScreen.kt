@@ -57,7 +57,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     var mode by remember { mutableStateOf(viewMode(prefs)) }
     var compact by remember { mutableStateOf(prefs.getBoolean("kompakt", false)) }
     var invite by remember { mutableStateOf<Invite?>(null) }
-    var rename by remember { mutableStateOf(false) }
     var pickAvatar by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     val name = cache.server.me?.name.orEmpty()
@@ -71,16 +70,16 @@ fun SettingsScreen(onBack: () -> Unit) {
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             val avatar = cache.server.me?.avatar.orEmpty()
             Row(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Bild wählen") { pickAvatar = true },
+                Modifier.fillMaxWidth().clickable(onClickLabel = "Profil bearbeiten") { pickAvatar = true },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Avatar(name, avatar, 64.dp)
                 Text(name, Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                TextButton(onClick = { pickAvatar = true }) { Text("Bild wählen") }
+                TextButton(onClick = { pickAvatar = true }) { Text("Profil") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Dein Name", Modifier.weight(1f))
-                TextButton(onClick = { rename = true }) { Text("Ändern") }
+                TextButton(onClick = { pickAvatar = true }) { Text("Ändern") }
             }
             Text("Ansicht der Liste", fontWeight = FontWeight.Medium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -117,14 +116,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     invite?.let { InviteDialog(it, "Weiteres Gerät") { invite = null } }
-    if (pickAvatar) AvatarDialog(name, cache.server.me?.avatar.orEmpty(), onDismiss = { pickAvatar = false }) { key ->
-        pickAvatar = false
-        scope.launch { store.request("PATCH", "/api/me") { put("avatar", key) } }
-    }
-    if (rename) NameDialog("Dein Name", name, onDismiss = { rename = false }) { value ->
-        rename = false
-        scope.launch { store.request("PATCH", "/api/me") { put("name", value) } }
-    }
+    if (pickAvatar) cache.server.me?.id?.let { PersonSheet(it) { pickAvatar = false } }
     if (confirmLeave) ConfirmDialog(
         "Wirklich abmelden?",
         "Nicht übertragene Änderungen gehen verloren. Zum Wiederanmelden braucht es eine neue Einladung.",

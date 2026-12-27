@@ -79,11 +79,22 @@ const LETTERS = ['#0E7C7B', '#C0476B', '#6D4A9A', '#2F6F9F', '#B0413E'];
 
 export function avatar(name, key, size = 36) {
   const style = { width: `${size}px`, height: `${size}px` };
+  const letter = () => {
+    const sum = [...name].reduce((n, c) => n + c.codePointAt(0), 0);
+    return h('span.avatar.buchstabe', {
+      style: { ...style, background: LETTERS[sum % LETTERS.length], fontSize: `${size * 0.4}px` }, 'aria-hidden': 'true',
+    }, name.slice(0, 1).toUpperCase());
+  };
+  // 'p' + token: an uploaded photo (public at /foto/<token>); falls back to the initial if it cannot load.
+  if (key?.[0] === 'p') {
+    const img = h('img.avatar', {
+      src: `/foto/${encodeURIComponent(key.slice(1))}`, alt: '', style, draggable: false, loading: 'lazy', decoding: 'async',
+    });
+    img.addEventListener('error', () => img.replaceWith(letter()));
+    return img;
+  }
   if (key) return h('img.avatar', { src: `/bilder/avatare/${key}.webp`, alt: '', style, draggable: false });
-  const sum = [...name].reduce((n, c) => n + c.codePointAt(0), 0);
-  return h('span.avatar.buchstabe', {
-    style: { ...style, background: LETTERS[sum % LETTERS.length], fontSize: `${size * 0.4}px` }, 'aria-hidden': 'true',
-  }, name.slice(0, 1).toUpperCase());
+  return letter();
 }
 
 /** Kurzer Druck wählt, langer Druck bearbeitet; mit onDouble zählt erst das Doppeltippen (ein einzelnes Tippen tut nichts). */
@@ -189,7 +200,7 @@ export function snackbar(text, onUndo) {
   document.querySelector('.snackbar')?.remove();
   clearTimeout(snackTimer);
   const bar = h('div.snackbar', { role: 'status' }, h('span', {}, text),
-    h('button', { type: 'button', onclick: () => { clearTimeout(snackTimer); bar.remove(); onUndo(); } }, 'Rückgängig'));
+    onUndo && h('button', { type: 'button', onclick: () => { clearTimeout(snackTimer); bar.remove(); onUndo(); } }, 'Rückgängig'));
   document.body.append(bar);
   snackTimer = setTimeout(() => bar.remove(), 5000);
 }
@@ -285,7 +296,7 @@ const AVATARS = ['m', 'f', 'b', 'g'].flatMap((group) => [1, 2, 3, 4, 5].map((n) 
 
 export function pickAvatar(name, selected, done) {
   dialog((close) => [
-    h('h2', {}, 'Dein Bild'),
+    h('h2', {}, 'Avatar wählen'),
     h('div.avatare', {}, [...AVATARS, ''].map((key) => h(`button.nackt${key === selected ? '.an' : ''}`, {
       type: 'button', 'aria-label': key ? `Avatar ${key}` : 'Anfangsbuchstabe',
       onclick: () => { close(); done(key); },

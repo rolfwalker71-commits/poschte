@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { transaction } from './db.ts';
 import { ApiError, createInvite, hashSecret, inviteLink, newId, newSecret, nowIso, qrPath } from './core.ts';
@@ -25,6 +25,8 @@ interface Route {
   method: string;
   pattern: RegExp;
   public?: boolean;
+  /** Larger request body than the default (photos). */
+  maxBody?: number;
   handle: (ctx: Context, args: { params: string[]; body: Body; session: Session | null }) => unknown;
 }
 
@@ -353,8 +355,58 @@ export function reopenDue(ctx: Context, now = new Date()) {
 // ---------- Routen ----------
 
 const ID = '([0-9a-fA-F-]{36})';
-const route = (method: string, path: string, handle: Route['handle'], isPublic = false): Route =>
-  ({ method, pattern: new RegExp(`^${path.replaceAll(':id', ID)}$`), handle, public: isPublic });
+const route = (method: string, path: string, handle: Route['handle'], isPublic = false, maxBody?: number): Route =>
+  ({ method, pattern: new RegExp(`^${path.replaceAll(':id', ID)}$`), handle, public: isPublic, maxBody });
+
+// ---------- Personen und Fotos ----------
+
+const MAX_PHOTO_BYTES = 120 * 1024;
+export const PHOTO_TOKEN = /^[A-Za-z0-9_-]{22}$/;
+const ASSET_AVATAR = /^([mfbg][1-5])?$/;
+
+/** The target must be the caller or share a group with the caller; anything else looks like it does not exist. */
+function requirePerson(db: DatabaseSync, callerId: string, personId: string): Row {
+  const person = db.prepare('SELECT id, name, avatar FROM users WHERE id = ?').get(personId);
+  if (!person) throw notFound();
+  if (personId !== callerId && !db.prepare(
+    'SELECT 1 FROM memberships a JOIN memberships b ON a.group_id = b.group_id WHERE a.user_id = ? AND b.user_id = ?',
+  ).get(callerId, personId)) throw notFound();
+  return person;
+}
+
+function publishPerson(ctx: Context, personId: string) {
+  ctx.db.prepare('SELECT group_id FROM memberships WHERE user_id = ?').all(personId)
+    .forEach((m) => publishGroup(ctx, String(m.group_id)));
+}
+
+/** JPEG, PNG or WebP by its first bytes; the client's claim about the type is not trusted. */
+function sniffImage(bytes: Buffer): string | null {
+  if (bytes.length > 12 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
+  if (bytes.length > 12 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
+  if (bytes.length > 12 && bytes.subarray(0, 4).toString('latin1') === 'RIFF' && bytes.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  return null;
+}
+
+/** The photo behind a /foto/<token> URL, or null. */
+export function photoByToken(db: DatabaseSync, token: string): { mime: string; data: Buffer } | null {
+  if (!PHOTO_TOKEN.test(token)) return null;
+  const row = db.prepare('SELECT mime, data FROM photos WHERE token = ?').get(token);
+  return row ? { mime: String(row.mime), data: Buffer.from(row.data as Uint8Array) } : null;
+}
+
+function changePerson(ctx: Context, callerId: string, personId: string, body: Body) {
+  const person = requirePerson(ctx.db, callerId, personId);
+  const name = text(body, 'name', 40, String(person.name)) || String(person.name);
+  // The pictures of the avatar set live in the apps; empty = initial. A photo only comes in through PUT .../photo.
+  // Only checked when sent: a rename must not touch (or reject) the current avatar, which may be a photo.
+  const avatar = body.avatar === undefined ? String(person.avatar) : text(body, 'avatar', 2, '');
+  if (body.avatar !== undefined && !ASSET_AVATAR.test(avatar)) throw new ApiError(400, 'invalid', 'Unbekannter Avatar.');
+  const changed = avatar !== String(person.avatar);
+  ctx.db.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').run(name, avatar, personId);
+  if (changed) ctx.db.prepare('DELETE FROM photos WHERE user_id = ?').run(personId);
+  publishPerson(ctx, personId);
+  return { id: personId, name, avatar };
+}
 
 export const routes: Route[] = [
   route('GET', '/api/health', ({ db }) => {
@@ -398,16 +450,41 @@ export const routes: Route[] = [
   route('GET', '/api/sync', ({ db }, { session }) => snapshot(db, session!.userId)),
 
   /** Name und Avatar, einzeln oder zusammen. */
-  route('PATCH', '/api/me', (ctx, { body, session }) => {
-    const current = ctx.db.prepare('SELECT name, avatar FROM users WHERE id = ?').get(session!.userId)!;
-    const name = text(body, 'name', 40, String(current.name)) || String(current.name);
-    // Die Bilder stecken in den Apps; leer heisst Anfangsbuchstabe.
-    const avatar = text(body, 'avatar', 2, String(current.avatar));
-    if (!/^([mfbg][1-5])?$/.test(avatar)) throw new ApiError(400, 'invalid', 'Unbekannter Avatar.');
-    ctx.db.prepare('UPDATE users SET name = ?, avatar = ? WHERE id = ?').run(name, avatar, session!.userId);
-    ctx.db.prepare('SELECT group_id FROM memberships WHERE user_id = ?').all(session!.userId)
-      .forEach((m) => publishGroup(ctx, String(m.group_id)));
-    return { id: session!.userId, name, avatar };
+  route('PATCH', '/api/me', (ctx, { body, session }) => changePerson(ctx, session!.userId, session!.userId, body)),
+
+  /** Anyone can change name and avatar of anyone they share a group with. */
+  route('PATCH', '/api/users/:id', (ctx, { params, body, session }) => changePerson(ctx, session!.userId, params[0]!, body)),
+
+  /** Set a photo: {data: base64 of a small JPEG/PNG/WebP}. */
+  route('PUT', '/api/users/:id/photo', (ctx, { params, body, session }) => {
+    const person = requirePerson(ctx.db, session!.userId, params[0]!);
+    const encoded = body.data;
+    if (typeof encoded !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(encoded)) throw new ApiError(400, 'invalid', 'Feld «data» braucht ein Bild als Base64.');
+    const bytes = Buffer.from(encoded, 'base64');
+    if (bytes.length > MAX_PHOTO_BYTES) throw new ApiError(413, 'too_large', 'Das Bild ist zu gross.');
+    const mime = sniffImage(bytes);
+    if (!mime) throw new ApiError(400, 'invalid', 'Nur JPEG, PNG oder WebP.');
+    const token = randomBytes(16).toString('base64url');
+    transaction(ctx.db, () => {
+      ctx.db.prepare(
+        `INSERT INTO photos (user_id, token, mime, data, updated_at) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(user_id) DO UPDATE SET token = excluded.token, mime = excluded.mime, data = excluded.data, updated_at = excluded.updated_at`,
+      ).run(person.id, token, mime, bytes, nowIso());
+      ctx.db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(`p${token}`, person.id);
+    });
+    publishPerson(ctx, String(person.id));
+    return { id: person.id, name: person.name, avatar: `p${token}` };
+  }, false, 192 * 1024),
+
+  /** Remove the photo: back to the initial letter. */
+  route('DELETE', '/api/users/:id/photo', (ctx, { params, session }) => {
+    const person = requirePerson(ctx.db, session!.userId, params[0]!);
+    transaction(ctx.db, () => {
+      ctx.db.prepare('DELETE FROM photos WHERE user_id = ?').run(person.id);
+      if (String(person.avatar).startsWith('p')) ctx.db.prepare("UPDATE users SET avatar = '' WHERE id = ?").run(person.id);
+    });
+    publishPerson(ctx, String(person.id));
+    return { id: person.id, name: person.name, avatar: String(person.avatar).startsWith('p') ? '' : person.avatar };
   }),
 
   route('GET', '/api/devices', ({ db }, { session }) => ({

@@ -25,6 +25,7 @@ Einkaufslisten-App. Entscheide: ENTSCHEIDE.md, Entwürfe: mockups/, Stand: HANDO
 ## Android (in android/, Vorbild: Circle)
 `./gradlew testDebugUnitTest assembleDebug` (Java 21), `sh scripts/build-apk.sh`, `sh scripts/release.sh`.
 - Ansichten: Kacheln (`ui/Tiles.kt`, Standard), Liste (`ui/ListView.kt`), Zettel (`ui/Note.kt`); Wahl in den Einstellungen, Schlüssel `ansicht` (Rückfall auf alten `kacheln`). Web: `.zettel` in `liste.js`/`app.css`. Wischen `ui/Swipe.kt`.
+- Profilbilder: Server `photos` (Token-URL `/foto/<token>`, `avatar` = `p`+Token), jeder für jeden in der Gruppe; Android `ui/PersonSheet.kt`/`core/Photos.kt`, Web `personDialog`/`js/foto.js`.
 - Kategorie-Farben: sechs feste Familien in `core/Families.kt` (Web `FAMILIES` in `js/ui.js`), Zuordnung der 16 Kategorien muss auf beiden Seiten gleich bleiben.
 - `core/` Daten und Logik (`Store`: letzter Serverstand plus Warteschlange, `Catalog` Artikel), `ui/` Oberflächen, `update/` GitHub-Updater.
 - Artikelbilder: `assets/artikel/*.webp`, erzeugt mit `scripts/artikel-bilder.py` (Higgsfield, kostet Credits: vorher fragen). Ein Test verlangt für jeden Katalogartikel ein Bild.

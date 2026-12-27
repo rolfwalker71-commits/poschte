@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import ch.rolfwalker.poschte.core.Aisle
+import ch.rolfwalker.poschte.core.Family
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -157,29 +158,15 @@ private val colors = ColorProviders(light = light, dark = dark)
 /** The card colour of the app; Glance would derive a greenish tone of its own. */
 private val frame = ColorProvider(day = light.surfaceContainer, night = dark.surfaceContainer)
 
-/** The same tones as in the app: the three container colours of the theme in turn, one per aisle. */
-private fun toneOf(category: String) = Aisle.all.indexOfFirst { it.category == category }.let { if (it < 0) -1 else it % 3 }
-
+/** The same colour families as in the app (see [Family]); unknown categories stay neutral. */
 @Composable
-fun aisle(category: String): ColorProvider = GlanceTheme.colors.let {
-    when (toneOf(category)) {
-        0 -> it.primaryContainer
-        1 -> it.secondaryContainer
-        2 -> it.tertiaryContainer
-        else -> it.surfaceVariant
-    }
-}
+fun aisle(category: String): ColorProvider = Family.of(category)
+    ?.let { ColorProvider(day = Color(it.bg), night = Color(it.darkBg)) } ?: GlanceTheme.colors.surfaceVariant
 
 /** The text colour that belongs on [aisle]. */
 @Composable
-fun aisleOn(category: String): ColorProvider = GlanceTheme.colors.let {
-    when (toneOf(category)) {
-        0 -> it.onPrimaryContainer
-        1 -> it.onSecondaryContainer
-        2 -> it.onTertiaryContainer
-        else -> it.onSurfaceVariant
-    }
-}
+fun aisleOn(category: String): ColorProvider = Family.of(category)
+    ?.let { ColorProvider(day = Color(it.text), night = Color(it.darkText)) } ?: GlanceTheme.colors.onSurfaceVariant
 
 /** Common frame of both widgets: brand colours and a rounded background. */
 @Composable

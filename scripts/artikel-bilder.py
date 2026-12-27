@@ -1019,6 +1019,11 @@ ACTUAL = {26: {3: "Reiswaffeln", 4: "Pralinen", 5: "Schoggiriegel", 6: "Lutscher
 ROWS = {38: 3}
 # Nachträglich neu gezeichnet; nach allen anderen, damit die Nummern bleiben.
 REDONE_LATE = [["Likör", "Wodka"]]
+# Drawn again because without_grid used to paint a white band across light pictures (nests, bowls, cheeses).
+# Sheets without grid lines: without_grid would paint over pale pictures.
+NO_GRID = {65}
+REDONE_SEAM = [["Glasnudeln", "Reisnudeln", "Vollkornreis", "Jasminreis", "Crème fraîche", "Brie", "Quark", "Hüttenkäse", "Camembert",
+                "Ziegenkäse", "Blauschimmelkäse"]]
 
 
 def without_grid(sheet):
@@ -1030,12 +1035,21 @@ def without_grid(sheet):
     draw = ImageDraw.Draw(sheet)
     width, height = sheet.size
     # Eine Linie ist eine Spalte oder Zeile, die zum grössten Teil hellgrau ist.
-    for x, share in enumerate(grey.resize((width, 1), Image.BOX).getdata()):
-        if share > 150:
-            draw.rectangle((x - 3, 0, x + 3, height), fill="white")
-    for y, share in enumerate(grey.resize((1, height), Image.BOX).getdata()):
-        if share > 150:
-            draw.rectangle((0, y - 3, width, y + 3), fill="white")
+    # Only thin lines (at most 6 px wide): a wide grey band is a picture of something pale, not a grid line.
+    def thin(flags):
+        out, start = [], None
+        for i, flag in enumerate(list(flags) + [False]):
+            if flag and start is None:
+                start = i
+            if not flag and start is not None:
+                if i - start <= 6:
+                    out.extend(range(start, i))
+                start = None
+        return out
+    for x in thin(share > 150 for share in grey.resize((width, 1), Image.BOX).getdata()):
+        draw.rectangle((x - 3, 0, x + 3, height), fill="white")
+    for y in thin(share > 150 for share in grey.resize((1, height), Image.BOX).getdata()):
+        draw.rectangle((0, y - 3, width, y + 3), fill="white")
     return sheet
 
 
@@ -1064,7 +1078,7 @@ def sheets():
     """Feste Aufteilung: alle beschriebenen Artikel in Katalogreihenfolge, je 16, dann die Nachbesserungen."""
     names = [n for n in catalog_names() if n in DESCRIPTIONS]
     more, third = list(MORE), list(THIRD)
-    return [names[i:i + 16] for i in range(0, len(names), 16)] + REDONE + [part[i:i + 16] for part in (more, third) for i in range(0, len(part), 16)] + REDONE_LATE + [list(FOURTH)] + [list(FIFTH)[i:i + 16] for i in range(0, len(FIFTH), 16)] + [list(SIXTH)[i:i + 16] for i in range(0, len(SIXTH), 16)]
+    return [names[i:i + 16] for i in range(0, len(names), 16)] + REDONE + [part[i:i + 16] for part in (more, third) for i in range(0, len(part), 16)] + REDONE_LATE + [list(FOURTH)] + [list(FIFTH)[i:i + 16] for i in range(0, len(FIFTH), 16)] + [list(SIXTH)[i:i + 16] for i in range(0, len(SIXTH), 16)] + REDONE_SEAM
 
 
 def generate(folder, number):
@@ -1122,7 +1136,9 @@ def cut(folder):
         source = folder / f"bogen-{number:02}.png"
         if not source.exists():
             continue
-        sheet = without_grid(Image.open(source).convert("RGB"))
+        sheet = Image.open(source).convert("RGB")
+        if number not in NO_GRID:
+            sheet = without_grid(sheet)
         names = [ACTUAL.get(number, {}).get(cell, name) for cell, name in enumerate(names)]
         small = sheet.resize((512, 512))
         mask = small.point(lambda v: 255 if v < 238 else 0).convert("L").point(lambda v: 255 if v else 0)

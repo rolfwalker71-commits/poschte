@@ -1,5 +1,5 @@
 // Bausteine der Oberfläche. Texte von Menschen landen nur als Textknoten in der Seite, nie als HTML.
-import { aisle, aisles, exact } from './logik.js';
+import { aisle, exact, francs } from './logik.js';
 
 /** h('div.klasse', { onclick }, kind, 'Text') */
 export function h(selector, props = {}, ...children) {
@@ -44,15 +44,24 @@ export function qrImage({ size, path }) {
   }, svg('rect', { x: -3, y: -3, width: size + 6, height: size + 6, fill: '#fff' }), svg('path', { d: path, fill: '#000' }));
 }
 
-/** Farbe einer Abteilung für hell und dunkel; das Stylesheet wählt. */
+/** Six fixed colour families for the 16 categories (same mapping as the Android app); unknown categories stay neutral. */
+const FAMILY = {
+  'Früchte und Gemüse': 'gruen', 'Gewürze und Saucen': 'gruen', 'Werkzeug und Garten': 'gruen',
+  'Milchprodukte und Eier': 'blau', 'Tiefkühlprodukte': 'blau',
+  'Brot und Backwaren': 'gelb', 'Vorrat': 'gelb', 'Süsses und Snacks': 'gelb',
+  'Fleisch und Fisch': 'rosa', 'Baby und Tier': 'rosa',
+  'Getränke': 'violett', 'Büro und Hobby': 'violett', 'Elektronik und Technik': 'violett',
+  'Haushalt': 'teal', 'Hygiene': 'teal', 'Geschirr und Küche': 'teal',
+};
+export const FAMILIES = ['gruen', 'blau', 'gelb', 'rosa', 'violett', 'teal'];
+export const familyOf = (category) => FAMILY[category] ?? 'x';
+
+/** Farbe einer Abteilung für hell und dunkel; das Stylesheet wählt über die Farbfamilie. */
 export function aisleStyle(element, category) {
   const colours = aisle(category);
   element.style.setProperty('--hell', colours.light);
   element.style.setProperty('--dunkel', colours.dark);
-  element.classList.add('gang');
-  // Die drei Tonfarben der Palette reihum, je Gang eine; Android macht es genauso.
-  const index = aisles.findIndex((a) => a.category === category);
-  element.classList.add(index < 0 ? 'tonx' : `ton${index % 3}`);
+  element.classList.add('gang', `fam-${familyOf(category)}`);
   return element;
 }
 
@@ -108,6 +117,83 @@ export function press(element, onTap, onLong, onDouble) {
   return element;
 }
 
+/**
+ * Wraps an element so it can be dragged sideways with finger or mouse: right = onRight, left = onLeft.
+ * The green «Gekauft» / red «Löschen» background shows behind it while dragging. The click after a drag is swallowed.
+ */
+export function swipeable(element, { onRight, onLeft }) {
+  const right = h('span.wischgrund.rechts', { 'aria-hidden': 'true' }, '✓ Gekauft');
+  const left = h('span.wischgrund.links', { 'aria-hidden': 'true' }, 'Löschen');
+  const shell = h('div.wischhuelle', {}, right, left, element);
+  let from = null;
+  let drag = 0;
+  let active = false;
+  let swallow = false;
+  const reset = () => {
+    from = null;
+    active = false;
+    shell.classList.remove('zieht', 'nachrechts', 'nachlinks');
+    element.style.transform = '';
+  };
+  element.addEventListener('click', (e) => {
+    if (swallow) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  element.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    from = [e.clientX, e.clientY];
+    drag = 0;
+    active = false;
+  });
+  element.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const dx = e.clientX - from[0];
+    const dy = e.clientY - from[1];
+    if (!active) {
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      active = true;
+      element.setPointerCapture?.(e.pointerId);
+      shell.classList.add('zieht');
+    }
+    const width = element.offsetWidth;
+    drag = Math.max(-width, Math.min(width, dx));
+    shell.classList.toggle('nachrechts', drag > 0);
+    shell.classList.toggle('nachlinks', drag < 0);
+    element.style.transform = `translateX(${drag}px) rotate(${drag / width * 4}deg)`;
+  });
+  element.addEventListener('pointerup', () => {
+    if (!from) return;
+    if (!active) { from = null; return; }
+    swallow = true;
+    setTimeout(() => { swallow = false; }, 80);
+    const width = element.offsetWidth;
+    const far = Math.abs(drag) >= Math.min(96, width * 0.45);
+    const direction = drag > 0 ? onRight : onLeft;
+    if (far && direction) {
+      element.style.transition = 'transform .15s ease-out, opacity .15s';
+      element.style.transform = `translateX(${Math.sign(drag) * width}px)`;
+      element.style.opacity = '0';
+      setTimeout(() => { direction(); reset(); element.style.transition = ''; element.style.opacity = ''; }, 150);
+    } else {
+      element.style.transition = 'transform .2s ease-out';
+      reset();
+      setTimeout(() => { element.style.transition = ''; }, 200);
+    }
+  });
+  element.addEventListener('pointercancel', reset);
+  return shell;
+}
+
+let snackTimer = null;
+/** One bar at the bottom with a text and an undo button; a new one replaces the old. */
+export function snackbar(text, onUndo) {
+  document.querySelector('.snackbar')?.remove();
+  clearTimeout(snackTimer);
+  const bar = h('div.snackbar', { role: 'status' }, h('span', {}, text),
+    h('button', { type: 'button', onclick: () => { clearTimeout(snackTimer); bar.remove(); onUndo(); } }, 'Rückgängig'));
+  document.body.append(bar);
+  snackTimer = setTimeout(() => bar.remove(), 5000);
+}
+
 /** Läden, bei denen ein Artikel gekauft werden soll: Name, Zeichen (Buchstaben) und Farbe der Marke. */
 export const SHOPS = [
   { name: 'Migros', label: 'M', color: '#FF6600' }, { name: 'Coop', label: 'coop', color: '#E3000F' },
@@ -126,13 +212,14 @@ export function shopMark(name, size = 24) {
   return mark;
 }
 
-export function tile({ name, category, image, info = '', urgent = false, shop = '', missing = false, chosen = false, disabled = false, label, onTap, onLong, onDouble }) {
-  const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}${missing ? '.fehlt' : ''}`, {
+export function tile({ name, category, image, info = '', price = 0, urgent = false, shop = '', missing = false, chosen = false, disabled = false, label, onTap, onLong, onDouble }) {
+  const element = h(`button.kachel${chosen ? '.gewaehlt' : ''}${missing ? '.fehlt' : ''}${shop ? '.mitladen' : ''}`, {
     type: 'button', disabled, 'aria-label': [label, name, missing ? 'nicht gefunden' : '', info, urgent ? 'dringend' : '', shop ? `bei ${shop}` : ''].filter(Boolean).join(', '),
     'aria-pressed': chosen ? 'true' : undefined,
   }, itemImage(name, image, 58),
   h('span.kacheltext', {}, h('span.name', {}, name), missing && h('small.weg', {}, 'nicht gefunden'), info && h('small', {}, info)),
-  urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'), shop && shopMark(shop, 24));
+  urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'), shop && shopMark(shop, 24),
+  price > 0 && h('span.preis', {}, francs(price)));
   if (onTap) press(element, onTap, onLong, onDouble);
   return aisleStyle(element, category);
 }

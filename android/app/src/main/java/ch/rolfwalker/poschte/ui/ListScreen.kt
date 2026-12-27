@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,7 +100,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -109,6 +107,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ch.rolfwalker.poschte.core.Catalog
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.graphics.lerp
+import kotlinx.coroutines.delay
+import ch.rolfwalker.poschte.core.Family
+import ch.rolfwalker.poschte.core.Progress
+import ch.rolfwalker.poschte.core.ViewMode
 import ch.rolfwalker.poschte.core.Format
 import ch.rolfwalker.poschte.core.Item
 import ch.rolfwalker.poschte.core.Snapshot
@@ -131,7 +141,6 @@ fun ListScreen(
     onWrite: () -> Unit,
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val store = context.poschte.store
     val cache by store.cache.collectAsState()
@@ -140,8 +149,9 @@ fun ListScreen(
     val data = remember(cache) { cache.view }
     val me = data.me?.id ?: context.poschte.session.account.collectAsState().value?.userId
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
-    // Tiles are the normal view; the shopping note is a choice in the settings.
-    val tiles = prefs.getBoolean("kacheln", true)
+    // Tiles are the normal view; the list and the shopping note are choices in the settings.
+    val mode = viewMode(prefs)
+    val tiles = mode == ViewMode.TILES
     val compact = prefs.getBoolean("kompakt", false)
     val gridState = rememberLazyStaggeredGridState()
     // True once the progress line has scrolled out of sight: the slim top bar then shows the count instead.
@@ -154,9 +164,48 @@ fun ListScreen(
     val list = data.lists.firstOrNull { it.id == selected } ?: data.lists.firstOrNull()
     val group = data.groups.firstOrNull { it.id == list?.groupId }
 
-    fun buy(item: Item, bought: Boolean) {
-        if (prefs.getBoolean("vibration", true)) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        store.setBought(item, bought)
+    val haptics = rememberHaptics()
+    val reduced = reducedMotion()
+    val snackbar = remember { SnackbarHostState() }
+    // Items that were just ticked off and are playing the 600 ms leaving animation before they really move to the trolley.
+    val leaving = remember { mutableStateListOf<String>() }
+
+    fun buy(item: Item, bought: Boolean) = store.setBought(item, bought)
+
+    /** Tick off with the animation: tick badge, shrink, slide to the trolley, then the real change. */
+    fun check(item: Item) {
+        if (item.id in leaving) return
+        haptics.tick()
+        if (reduced) { buy(item, true); return }
+        leaving.add(item.id)
+        scope.launch {
+            delay(600)
+            buy(item, true)
+            leaving.remove(item.id)
+        }
+    }
+
+    fun uncheck(item: Item) { haptics.tap(); buy(item, false) }
+
+    /** A short message with "Rückgängig" below the list; a newer one replaces the older. */
+    fun announce(text: String, undo: () -> Unit) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(text, "Rückgängig", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+
+    fun swipeBought(item: Item) {
+        haptics.tick()
+        buy(item, true)
+        announce("${item.name} gekauft") { buy(item, false) }
+    }
+
+    fun swipeDelete(item: Item) {
+        haptics.tap()
+        store.delete(item)
+        // The same id is written again, so the server creates the item anew with all its fields.
+        announce("${item.name} gelöscht") { store.change(item) }
     }
 
     val shopsOnList = list?.let { l -> data.open(l.id).map { it.shop }.filter { it.isNotEmpty() }.distinct() }.orEmpty()
@@ -244,7 +293,7 @@ fun ListScreen(
             // On the note the banners and the progress scroll along; otherwise they stay on top.
             if (!gridHeader && (open.isEmpty() || tiles)) banners()
             if (showBought) {
-                BoughtList(data, justBought, Modifier.weight(1f)) { buy(it, false) }
+                BoughtList(data, justBought, Modifier.weight(1f)) { uncheck(it) }
             } else if (open.isEmpty()) {
                 Done(data, list.id, justBought.isNotEmpty(), Modifier.weight(1f)) { entry ->
                     store.add(list.id, entry.name, entry.category, entry.image)
@@ -278,30 +327,48 @@ fun ListScreen(
                             ) {
                                 chrome()
                                 banners()
-                                Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" }, Format.totalText(open))
+                                ListHero(open, justBought, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
                                 OfferNotice(open) { editing = it.id }
                             }
                         }
                         itemsIndexed(sorted, key = { _, item -> item.id }) { _, item ->
-                            ItemTile(
-                                item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false)), urgent = item.urgent, shop = item.shop,
-                                missing = item.missingAt != null, large = true, compact = compact,
-                                clickLabel = "Gekauft", onLong = { editing = item.id }, onDouble = { buy(item, true) }, onClick = {},
-                            )
+                            SwipeActions(
+                                RoundedCornerShape(if (compact) 18.dp else 24.dp), onBought = { swipeBought(item) }, onDelete = { swipeDelete(item) },
+                                Modifier.animateItem(), labels = false,
+                            ) {
+                                ItemTile(
+                                    item.name, item.category, item.catalogKey, info = details(item.copy(urgent = false, price = 0)), urgent = item.urgent, shop = item.shop,
+                                    missing = item.missingAt != null, large = true, compact = compact,
+                                    price = if (item.price > 0) Format.priceShort(item.price) else "", leaving = item.id in leaving,
+                                    clickLabel = "Gekauft", onLong = { editing = item.id }, onDouble = { check(item) }, onClick = {},
+                                )
+                            }
                         }
                     }
+                } else if (mode == ViewMode.LIST) {
+                    ListRows(
+                        sorted, justBought, leaving.toSet(),
+                        onCheck = { check(it) }, onUncheck = { uncheck(it) }, onEdit = { editing = it.id },
+                        onSwipeBought = { swipeBought(it) }, onSwipeDelete = { swipeDelete(it) },
+                        modifier = Modifier.weight(1f),
+                        above = {
+                            banners()
+                            ListHero(open, justBought, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
+                            OfferNotice(open) { editing = it.id }
+                        },
+                    )
                 } else {
                     ShoppingNote(
                         sorted,
                         // Quantity and urgency have their own place on the line.
                         info = { details(it.copy(quantity = "", urgent = false)) },
-                        onBuy = { buy(it, true) },
+                        onBuy = { haptics.tick(); buy(it, true) },
                         onEdit = { editing = it.id },
                         onWrite = { onSelect(list.id); onWrite() },
                         modifier = Modifier.weight(1f),
                         above = {
                             banners()
-                            Progress(open.size, justBought.size, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" }, Format.totalText(open))
+                            ListHero(open, justBought, others.firstOrNull()?.let { "${data.name(it.userId)} ist im Laden" })
                             OfferNotice(open) { editing = it.id }
                         },
                     )
@@ -312,6 +379,7 @@ fun ListScreen(
         }
         if (list != null) {
             val bought = data.bought(list.id).count { Format.recent(it.boughtAt, 12) }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 96.dp))
             FloatingBar(
                 showBought, bought, { showBought = it }, onHistory,
                 { onSelect(list.id); onAdd() }, Modifier.align(Alignment.BottomCenter),
@@ -413,35 +481,49 @@ private fun PlanDialog(planned: String?, onDismiss: () -> Unit, onCancelPlan: ()
     )
 }
 
-/** The flat line under the title: what is left to fetch, and a small ring that fills as things land in the trolley. */
+/**
+ * The header of the list: "12 von 20 erledigt", a second line (who is in the shop, otherwise what is left),
+ * on the right the estimated total, and below a bar with one segment per colour family.
+ */
 @Composable
-private fun Progress(open: Int, bought: Int, subtitle: String?, total: String? = null) {
-    val share = bought.toFloat() / (open + bought)
+private fun ListHero(open: List<Item>, bought: List<Item>, subtitle: String?) {
     val colors = MaterialTheme.colorScheme
+    val night = isSystemInDarkTheme()
+    val estimate = Progress.estimate(open)
+    val total = open.size + bought.size
     Surface(
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         color = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
         // One corner stays tight: the shape is expressive, not a plain rounded rectangle.
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 28.dp, bottomStart = 10.dp),
+        shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp, bottomEnd = 30.dp, bottomStart = 10.dp),
     ) {
-        Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("$open noch zu holen", style = MaterialTheme.typography.titleMedium, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                // What is in the trolley and the estimated total share one line.
-                val line = listOfNotNull(subtitle ?: if (bought > 0) "$bought im Wägeli" else "Noch nichts im Wägeli", total).joinToString(" · ")
-                Text(line, fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            val track = colors.onPrimaryContainer.copy(alpha = 0.16f)
-            val fill = colors.primary
-            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(42.dp)) {
-                    val stroke = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
-                    val inset = 2.dp.toPx()
-                    val arc = Size(size.width - 2 * inset, size.height - 2 * inset)
-                    drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = stroke)
-                    if (share > 0f) drawArc(fill, -90f, 360f * share, false, Offset(inset, inset), arc, style = stroke)
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("${bought.size} von $total erledigt", fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        subtitle ?: if (open.isEmpty()) "Alles im Wägeli" else "${open.size} noch zu holen",
+                        fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.88f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Text("$bought/${open + bought}", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                if (estimate != null) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("geschätzt", fontSize = 12.sp, color = LocalContentColor.current.copy(alpha = 0.88f))
+                        Text(estimate, fontSize = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                    }
+                }
+            }
+            if (total > 0) {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Progress.segments(open, bought).forEach { seg ->
+                        // Done share solid, the rest faded; the colour is the stronger tone of the family.
+                        val tone = seg.family?.let { f -> lerp(Color(f.background(night)), Color(f.content(night)), 0.7f) } ?: colors.onPrimaryContainer.copy(alpha = 0.5f)
+                        Row(Modifier.weight(seg.total.toFloat()).fillMaxHeight().clip(RoundedCornerShape(4.dp))) {
+                            if (seg.done > 0) Box(Modifier.weight(seg.done.toFloat()).fillMaxHeight().background(tone))
+                            if (seg.total > seg.done) Box(Modifier.weight((seg.total - seg.done).toFloat()).fillMaxHeight().background(tone.copy(alpha = 0.4f)))
+                        }
+                    }
+                }
             }
         }
     }

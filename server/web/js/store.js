@@ -12,6 +12,8 @@ const read = (key, fallback) => {
 const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 
 export const settings = read('poschte.settings', { kacheln: true, kompakt: false, vibration: true, list: null });
+/** List view: 'kacheln' (default), 'liste' or 'zettel'. Older installs only stored kacheln: false for the note. */
+export const viewMode = () => settings.ansicht ?? (settings.kacheln === false ? 'zettel' : 'kacheln');
 export function setSetting(key, value) {
   settings[key] = value;
   write('poschte.settings', settings);
@@ -119,9 +121,9 @@ function send(op) {
   if (op.type === 'bought') return api('POST', `/api/items/${op.itemId}/bought`, { bought: op.bought });
   if (op.type === 'missing') return api('POST', `/api/items/${op.itemId}/missing`, { missing: op.missing });
   if (op.type === 'delete') return api('DELETE', `/api/items/${op.itemId}`);
-  const { id, listId, name, category, catalogKey, quantity, note, urgent, offer, optional, price, repeatDays, offerShop, offerUntil } = op.item;
+  const { id, listId, name, category, catalogKey, quantity, note, urgent, offer, optional, price, repeatDays, offerShop, offerUntil, shop } = op.item;
   return api('PUT', `/api/lists/${listId}/items/${id}`,
-    { name, category, catalogKey, quantity, note, urgent, offer, optional, price, repeatDays, offerShop, offerUntil });
+    { name, category, catalogKey, quantity, note, urgent, offer, optional, price, repeatDays, offerShop, offerUntil, shop });
 }
 
 let sending = null;

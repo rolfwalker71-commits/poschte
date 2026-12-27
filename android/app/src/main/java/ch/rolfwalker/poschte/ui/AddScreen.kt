@@ -98,6 +98,7 @@ fun AddScreen(listId: String?, write: Boolean = false, onDone: () -> Unit) {
         }
     }
 
+    val haptics = rememberHaptics()
     fun toggle(entry: Entry) {
         val target = list ?: return
         val key = entry.name.lowercase()
@@ -106,6 +107,7 @@ fun AddScreen(listId: String?, write: Boolean = false, onDone: () -> Unit) {
             data.items.firstOrNull { it.id == written }?.let(store::delete)
             added.remove(key)
         } else if (key !in onList) {
+            haptics.tap()
             store.add(target.id, entry.name, entry.category, entry.image)?.let { added[key] = it }
         }
         // Ready for the next word.

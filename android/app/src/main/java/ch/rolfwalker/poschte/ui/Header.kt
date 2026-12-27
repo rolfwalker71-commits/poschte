@@ -43,29 +43,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ch.rolfwalker.poschte.R
-import ch.rolfwalker.poschte.core.Aisle
+import ch.rolfwalker.poschte.core.Family
 
-/** The tone of an aisle: the three container colours of the scheme in turn, so the tiles follow the wallpaper. */
+/** The tone of a category: one of six fixed colour families (see [Family]); unknown categories stay neutral. */
 @Composable
-fun aisleColor(category: String): Color = MaterialTheme.colorScheme.let {
-    when (Aisle.all.indexOfFirst { a -> a.category == category }.let { i -> if (i < 0) -1 else i % 3 }) {
-        0 -> it.primaryContainer
-        1 -> it.secondaryContainer
-        2 -> it.tertiaryContainer
-        else -> it.surfaceContainerHighest
-    }
-}
+fun aisleColor(category: String): Color =
+    Family.of(category)?.background(isSystemInDarkTheme())?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceContainerHighest
 
 /** The text colour that belongs on [aisleColor]. */
 @Composable
-fun aisleOn(category: String): Color = MaterialTheme.colorScheme.let {
-    when (Aisle.all.indexOfFirst { a -> a.category == category }.let { i -> if (i < 0) -1 else i % 3 }) {
-        0 -> it.onPrimaryContainer
-        1 -> it.onSecondaryContainer
-        2 -> it.onTertiaryContainer
-        else -> it.onSurface
-    }
-}
+fun aisleOn(category: String): Color =
+    Family.of(category)?.content(isSystemInDarkTheme())?.let { Color(it) } ?: MaterialTheme.colorScheme.onSurface
 
 /** For the content under a [Header], which already keeps clear of the status bar. */
 @Composable

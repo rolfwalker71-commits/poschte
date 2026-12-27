@@ -1,7 +1,7 @@
 // Die Liste: was zu holen ist, wer im Laden ist, was gerade gekauft wurde.
 import * as L from './logik.js';
 import * as store from './store.js';
-import { aisleStyle, avatar, chip, dialog, h, icon, itemImage, press, SHOPS, shopMark, tile } from './ui.js';
+import { aisleStyle, avatar, chip, dialog, familyOf, FAMILIES, h, icon, itemImage, press, SHOPS, shopMark, snackbar, swipeable, tile } from './ui.js';
 
 const { details } = L;
 
@@ -9,9 +9,43 @@ export function currentList(data) {
   return data.lists.find((l) => l.id === store.settings.list) ?? data.lists[0];
 }
 
+/** The one place that vibrates; switched by the «Vibration» setting. */
+function haptic(ms = 20) {
+  if (store.settings.vibration) navigator.vibrate?.(ms);
+}
+
 function buy(item, bought) {
-  if (store.settings.vibration) navigator.vibrate?.(20);
+  haptic();
   store.setBought(item, bought);
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Bought by tap or double tap: tick, shrink and slide for 600 ms, then really mark it (no animation if motion is reduced). */
+function complete(element, item) {
+  if (element.dataset.busy) return;
+  element.dataset.busy = '1';
+  haptic();
+  const finish = () => {
+    store.setBought(item, true);
+    snackbar(`${item.name} gekauft`, () => buy(item, false));
+  };
+  if (reducedMotion()) return finish();
+  element.append(h('em.haken', { 'aria-hidden': 'true' }, '✓'));
+  element.classList.add('erledigt');
+  setTimeout(finish, 600);
+}
+
+/** Swipe results: the drag itself is the animation, so mark at once and offer undo. */
+function swipedBought(item) {
+  haptic();
+  store.setBought(item, true);
+  snackbar(`${item.name} gekauft`, () => buy(item, false));
+}
+function swipedDeleted(item) {
+  haptic(30);
+  store.remove(item);
+  snackbar(`${item.name} gelöscht`, () => { haptic(); store.change(item); });
 }
 
 let escape = null;
@@ -91,11 +125,11 @@ export function listView(root, go) {
         avatar(L.personName(data, p.userId), L.person(data, p.userId)?.avatar, 28),
         `${L.personName(data, p.userId)} geht ${L.planWords(p.at)} poschte`)),
       // Aktionen, die bald enden: antippen öffnet den Artikel.
-      !showBought && L.expiringOffers(open).map((item) => h('button.banner.ton1.aktion', {
+      !showBought && L.expiringOffers(open).map((item) => h('button.banner.aktion', {
         type: 'button', onclick: () => edit(item),
       }, h('span', {}, L.expiryNotice(item)))),
       showBought ? boughtList(data, bought)
-        : open.length ? [progress(open.length, bought.length, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : '', L.priceLine(open)), items(L.sortOpen(open).filter((i) => !shopFilter || !i.shop || i.shop === shopFilter))]
+        : open.length ? [progress(open, bought, others.length ? `${L.personName(data, others[0].userId)} ist im Laden` : ''), items(L.sortOpen(open).filter((i) => !shopFilter || !i.shop || i.shop === shopFilter), bought, data)]
           : done(data, list.id, bought.length > 0));
 
     root.replaceChildren(...[
@@ -133,25 +167,72 @@ export function listView(root, go) {
     ];
   }
 
-  /** Die grosse Karte oben: was noch zu holen ist, dazu ein Ring, der sich mit jedem Artikel im Wägeli füllt. */
-  function progress(open, bought, hint, price) {
-    const share = bought / (open + bought);
-    const ring = h('div.ring', { 'aria-hidden': 'true' });
-    ring.style.setProperty('--anteil', String(Math.round(share * 100)));
+  /** The big card on top: «12 von 20 erledigt», the estimated total and a bar split by colour family. */
+  function progress(open, bought, hint) {
+    const total = open.length + bought.length;
+    const cents = L.priceSum(open).cents;
+    // Items per colour family (open and bought), in the fixed family order; the done share is filled from the left.
+    const counts = new Map();
+    for (const item of [...open, ...bought]) counts.set(familyOf(item.category), (counts.get(familyOf(item.category)) ?? 0) + 1);
+    let start = 0;
+    const segments = [...FAMILIES, 'x'].filter((f) => counts.has(f)).map((family) => {
+      const count = counts.get(family);
+      const filled = Math.max(0, Math.min(1, (bought.length - start) / count));
+      start += count;
+      return h(`i.seg.fam-${family}`, { style: { flex: `${count} 1 0` } }, h('b', { style: { width: `${Math.round(filled * 100)}%` } }));
+    });
     return h('div.held', {},
-      h('div.was', {}, h('b', {}, `${open} noch zu holen`), h('span', {}, [hint || (bought > 0 ? `${bought} im Wägeli` : 'Noch nichts im Wägeli'), price].filter(Boolean).join(' · '))),
-      h('div.ringbox', { 'aria-hidden': 'true' }, ring, `${bought}/${open + bought}`));
+      h('div.was', {}, h('b', {}, `${bought.length} von ${total} erledigt`),
+        h('span', {}, hint || (bought.length > 0 ? `${bought.length} im Wägeli` : 'Noch nichts im Wägeli'))),
+      cents > 0 && h('div.summe', {}, h('small', {}, 'geschätzt'), h('b', {}, L.chf(cents))),
+      h('div.segmente', { 'aria-hidden': 'true' }, segments));
   }
 
-  function items(sorted) {
-    if (store.settings.kacheln !== false) {
-      return h(`div.raster.mix${store.settings.kompakt ? '.kompakt' : ''}`, {}, sorted.map((item) => tile({
-        name: item.name, category: item.category, image: item.catalogKey, info: details(item, false), urgent: item.urgent, shop: item.shop,
-        missing: !!item.missingAt,
-        label: 'Gekauft', onTap: () => {}, onDouble: () => buy(item, true), onLong: () => edit(item),
-      })));
+  function items(sorted, bought, data) {
+    const mode = store.viewMode();
+    if (mode === 'liste') return rows(sorted, bought);
+    if (mode === 'kacheln') {
+      const compact = !!store.settings.kompakt;
+      return h(`div.raster.mix${compact ? '.kompakt' : ''}`, {}, sorted.map((item) => {
+        const element = tile({
+          name: item.name, category: item.category, image: item.catalogKey, urgent: item.urgent, shop: item.shop,
+          // Compact tiles are too narrow for a price in the corner: it stays in the info line there.
+          info: details(compact ? item : { ...item, price: 0 }, false), price: compact ? 0 : item.price,
+          missing: !!item.missingAt,
+          label: 'Gekauft', onTap: () => {}, onDouble: () => complete(element, item), onLong: () => edit(item),
+        });
+        return swipeable(element, { onRight: () => swipedBought(item), onLeft: () => swipedDeleted(item) });
+      }));
     }
     return note(sorted);
+  }
+
+  /** The list view: rows grouped by category, bought ones greyed at the bottom under «Im Wägeli». */
+  function rows(sorted, bought) {
+    const groups = sorted.reduce((map, i) => map.set(i.category || 'Andere', [...(map.get(i.category || 'Andere') ?? []), i]), new Map());
+    const section = (title, count, category) => aisleStyle(h('div.sektion', {}, h('i.punkt'), h('b', {}, title), h('small', {}, String(count))), category);
+    return h('div.reihen', {},
+      [...groups].map(([category, entries]) => [section(category, entries.length, category), entries.map((item) => row(item, false))]),
+      bought.length > 0 && [section('Im Wägeli', bought.length, ''), bought.map((item) => row(item, true))]);
+  }
+
+  function row(item, isBought) {
+    const info = details({ ...item, quantity: item.quantity, price: 0 }, false);
+    const check = h('button.haken2', {
+      type: 'button', 'aria-label': isBought ? `${item.name} zurück auf die Liste` : `${item.name} gekauft`,
+      onpointerdown: (e) => e.stopPropagation(),
+      onclick: (e) => { e.stopPropagation(); if (isBought) buy(item, false); else complete(element, item); },
+    }, isBought ? '✓' : '');
+    const element = aisleStyle(h(`div.reihe${isBought ? '.gekauft' : ''}`, {},
+      h('span.rund', {}, itemImage(item.name, item.catalogKey, 40)),
+      h('span.was', {}, h('b', {}, item.name), item.missingAt && h('small.weg', {}, 'nicht gefunden'), info && h('small', {}, info)),
+      item.urgent && h('b.dringend', { 'aria-hidden': 'true' }, '!'),
+      item.shop && shopMark(item.shop, 20),
+      item.price > 0 && h('span.preis', {}, L.francs(item.price)),
+      check), isBought ? '' : item.category);
+    if (isBought) return element;
+    press(element, () => edit(item), () => edit(item));
+    return swipeable(element, { onRight: () => swipedBought(item), onLeft: () => swipedDeleted(item) });
   }
 
   /** Der Einkaufszettel: Gang für Gang, ein Kreis zum Abhaken und unten eine freie Zeile. */

@@ -21,6 +21,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.FilterChip
+import ch.rolfwalker.poschte.core.ViewMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +54,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     val message by store.message.collectAsState()
     val prefs = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var vibration by remember { mutableStateOf(prefs.getBoolean("vibration", true)) }
-    var tiles by remember { mutableStateOf(prefs.getBoolean("kacheln", true)) }
+    var mode by remember { mutableStateOf(viewMode(prefs)) }
     var compact by remember { mutableStateOf(prefs.getBoolean("kompakt", false)) }
     var invite by remember { mutableStateOf<Invite?>(null) }
     var rename by remember { mutableStateOf(false) }
@@ -80,17 +82,23 @@ fun SettingsScreen(onBack: () -> Unit) {
                 Text("Dein Name", Modifier.weight(1f))
                 TextButton(onClick = { rename = true }) { Text("Ändern") }
             }
-            Toggle("Kacheln statt Einkaufszettel", tiles) {
-                tiles = it
-                prefs.edit().putBoolean("kacheln", it).apply()
+            Text("Ansicht der Liste", fontWeight = FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ViewMode.entries.forEach { entry ->
+                    FilterChip(
+                        selected = mode == entry,
+                        onClick = { mode = entry; prefs.edit().putString("ansicht", entry.key).apply() },
+                        label = { Text(entry.label) },
+                    )
+                }
             }
-            if (tiles) {
+            if (mode == ViewMode.TILES) {
                 Toggle("Kompakte Ansicht (vier Spalten, kleinere Karten)", compact) {
                     compact = it
                     prefs.edit().putBoolean("kompakt", it).apply()
                 }
             }
-            Toggle("Vibration beim Abhaken", vibration) {
+            Toggle("Vibration (Abhaken, Hinzufügen)", vibration) {
                 vibration = it
                 prefs.edit().putBoolean("vibration", it).apply()
             }

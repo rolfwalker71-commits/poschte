@@ -134,10 +134,12 @@ export function settingsView(root, go) {
         type: 'button',
         onclick: () => askName('Dein Name', name, 'Speichern', (value) => store.request('PATCH', '/api/me', { name: value })),
       }, 'Ändern')),
-      toggle('Kacheln statt Einkaufszettel', 'kacheln'),
+      h('div.ansichtwahl', { role: 'group', 'aria-label': 'Ansicht der Liste' }, h('b.etikett', {}, 'Ansicht der Liste'),
+        h('div.chips', {}, [['kacheln', 'Kacheln'], ['liste', 'Liste'], ['zettel', 'Zettel']].map(([value, label]) =>
+          chip(store.viewMode() === value, label, () => store.setSetting('ansicht', value))))),
       toggle('Kompakte Ansicht (vier Spalten, kleinere Karten)', 'kompakt'),
       // Das iPhone lässt Web-Apps nicht vibrieren; dann fehlt der Schalter.
-      'vibrate' in navigator && toggle('Vibration beim Abhaken', 'vibration'),
+      'vibrate' in navigator && toggle('Vibration (Abhaken, Wischen)', 'vibration'),
       notifications(render),
       h('button.rand', {
         type: 'button',

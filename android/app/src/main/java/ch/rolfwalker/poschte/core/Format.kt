@@ -59,6 +59,9 @@ object Format {
         return "CHF %s.%02d".format(whole, cents % 100)
     }
 
+    /** "2.40": the price without the currency, for the small price on tiles and rows. */
+    fun priceShort(cents: Int): String = price(cents).removePrefix("CHF ")
+
     private val priceInput = Regex("""\d{0,6}([.,]\d{0,2})?""")
 
     /** Whether the text can still grow into a price while typing. */
